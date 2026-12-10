@@ -400,7 +400,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
 
     set({
       hasEntered: true,
-      audioPlaying: Boolean(bundle?.settings.audio_url),
+      audioPlaying: Boolean(bundle?.settings.audio_url || '/audio/romansa-ke-masa-depan.mp3'),
       teleportCommand: {
         position: [spawnX, 1.65, 2.4],
         lookAt: [0, 1.65, -4],

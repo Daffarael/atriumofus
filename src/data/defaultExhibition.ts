@@ -12,8 +12,8 @@ export const DEFAULT_EXHIBITION: ExhibitionBundle = {
     finale_letter_title: 'Untuk Kita, Hari Ini dan Nanti',
     finale_letter_body:
       'Hai Najemy,\n\nTerima kasih sudah menjadi rumah paling tenang di setiap hari yang ramai, dan menjadi teman paling hangat di setiap perjalanan.\n\nRuang ini mungkin baru berisi beberapa kepingan awal, karena sebagian besar cerita terbaik kita masih menunggu untuk dijalani bersama.\n\nSemoga kita selalu punya waktu untuk berhenti sebentar, melihat ke belakang dengan senyum, lalu melangkah lagi bersama ke depan.',
-    audio_url: null,
-    audio_title: 'Lagu Pilihan Kita',
+    audio_url: '/audio/romansa-ke-masa-depan.mp3',
+    audio_title: 'Glenn Fredly — "Romansa Ke Masa Depan"',
     visitor_passcode: null,
     dapa_access_code: 'DAPA01',
     najemy_access_code: 'NAJEMY02',
