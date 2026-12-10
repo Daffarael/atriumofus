@@ -44,10 +44,10 @@ export function ChapterManager() {
     <div className="space-y-6">
       <form
         onSubmit={handleAdd}
-        className="rounded-2xl border border-[#c59b62]/30 bg-[#171310] p-5 space-y-3"
+        className="rounded-2xl border border-white/10 bg-zinc-900/75 p-5 space-y-3"
       >
-        <h3 className="font-serif-editorial text-xl font-semibold text-[#faf3e8]">
-          Tambah Ruangan / Bab Baru
+        <h3 className="font-serif-editorial text-xl font-semibold text-white">
+          Tambah Bab
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input
@@ -55,20 +55,20 @@ export function ChapterManager() {
             required
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="Judul Bab (misal: Bab IV — Liburan Pertama)"
-            className="rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+            placeholder="Judul Bab"
+            className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
           />
           <input
             type="text"
             value={newSubtitle}
             onChange={(e) => setNewSubtitle(e.target.value)}
-            placeholder="Subjudul di plakat gerbang lengkung..."
-            className="rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+            placeholder="Subjudul"
+            className="rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
           />
         </div>
         <button
           type="submit"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#c59b62] px-4 py-2 text-sm font-semibold text-[#17120e] hover:bg-[#d8af75] transition"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 transition"
         >
           <Plus className="size-4" />
           Tambah Bab
@@ -83,7 +83,7 @@ export function ChapterManager() {
           return (
             <div
               key={chap.id}
-              className="rounded-2xl border border-[#c59b62]/25 bg-[#171310] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="rounded-2xl border border-white/10 bg-zinc-900/75 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               {isEditing ? (
                 <div className="flex-1 space-y-2">
@@ -91,13 +91,13 @@ export function ChapterManager() {
                     type="text"
                     value={editTitle}
                     onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full rounded-lg border border-[#c59b62]/40 bg-[#120e0c] px-3 py-1.5 text-sm text-[#faf3e8]"
+                    className="w-full rounded-lg border border-white/20 bg-black/30 px-3 py-1.5 text-sm text-white"
                   />
                   <input
                     type="text"
                     value={editSubtitle}
                     onChange={(e) => setEditSubtitle(e.target.value)}
-                    className="w-full rounded-lg border border-[#c59b62]/30 bg-[#120e0c] px-3 py-1.5 text-xs text-[#dfd2be]"
+                    className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-1.5 text-xs text-zinc-300"
                   />
                   <div className="flex gap-2">
                     <button
@@ -109,14 +109,14 @@ export function ChapterManager() {
                         });
                         setEditingId(null);
                       }}
-                      className="rounded-lg bg-[#c59b62] px-3 py-1 text-xs font-semibold text-[#17120e]"
+                      className="rounded-lg bg-white px-3 py-1 text-xs font-semibold text-zinc-900"
                     >
                       Simpan
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="rounded-lg border border-[#c59b62]/30 px-3 py-1 text-xs text-[#cabda9]"
+                      className="rounded-lg border border-white/15 px-3 py-1 text-xs text-zinc-300"
                     >
                       Batal
                     </button>
@@ -125,14 +125,14 @@ export function ChapterManager() {
               ) : (
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-serif-editorial text-xl font-semibold text-[#f5ecde]">
+                    <h4 className="font-serif-editorial text-xl font-semibold text-white">
                       {chap.title}
                     </h4>
-                    <span className="rounded-full bg-[#c59b62]/20 px-2 py-0.5 text-[11px] text-[#e5c288] tabular-nums">
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] text-zinc-300 tabular-nums">
                       {count} Foto
                     </span>
                   </div>
-                  <p className="text-xs text-[#9c8e7b] mt-0.5">{chap.subtitle}</p>
+                  {chap.subtitle && <p className="text-xs text-zinc-400 mt-0.5">{chap.subtitle}</p>}
                 </div>
               )}
 
@@ -142,7 +142,7 @@ export function ChapterManager() {
                   disabled={idx === 0}
                   onClick={() => handleSwap(idx, -1)}
                   aria-label="Naikkan urutan bab"
-                  className="rounded-lg border border-[#c59b62]/25 p-2 text-[#d9cbb7] hover:bg-[#c59b62]/15 disabled:opacity-30"
+                  className="rounded-lg border border-white/15 p-2 text-zinc-300 hover:bg-white/10 disabled:opacity-30"
                 >
                   <ArrowUp className="size-4" />
                 </button>
@@ -151,7 +151,7 @@ export function ChapterManager() {
                   disabled={idx === sorted.length - 1}
                   onClick={() => handleSwap(idx, 1)}
                   aria-label="Turunkan urutan bab"
-                  className="rounded-lg border border-[#c59b62]/25 p-2 text-[#d9cbb7] hover:bg-[#c59b62]/15 disabled:opacity-30"
+                  className="rounded-lg border border-white/15 p-2 text-zinc-300 hover:bg-white/10 disabled:opacity-30"
                 >
                   <ArrowDown className="size-4" />
                 </button>
@@ -163,7 +163,7 @@ export function ChapterManager() {
                     setEditSubtitle(chap.subtitle);
                   }}
                   aria-label="Edit bab"
-                  className="rounded-lg border border-[#c59b62]/25 p-2 text-[#d9cbb7] hover:bg-[#c59b62]/15"
+                  className="rounded-lg border border-white/15 p-2 text-zinc-300 hover:bg-white/10"
                 >
                   <Pencil className="size-4" />
                 </button>
@@ -182,21 +182,20 @@ export function ChapterManager() {
         })}
       </div>
 
-      {/* AlertDialog Konfirmasi Hapus Bab */}
       {confirmDeleteChap && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-red-500/40 bg-[#191411] p-6 shadow-2xl">
-            <h3 className="font-serif-editorial text-2xl font-semibold text-[#faf3e8]">
-              Hapus Ruangan “{confirmDeleteChap.title}”?
+          <div className="w-full max-w-md rounded-2xl border border-red-500/40 bg-zinc-900 p-6 shadow-2xl">
+            <h3 className="font-serif-editorial text-2xl font-semibold text-white">
+              Hapus “{confirmDeleteChap.title}”?
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#cfc1ad]">
-              Menghapus bab ini juga akan menghapus seluruh foto yang ada di dalamnya. Pindahkan dulu foto ke bab lain jika masih ingin menyimpannya.
+            <p className="mt-2 text-xs text-zinc-400">
+              Foto di dalam bab ini juga akan ikut terhapus.
             </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteChap(null)}
-                className="rounded-xl border border-[#c59b62]/30 px-4 py-2 text-xs text-[#e5d8c5]"
+                className="rounded-xl border border-white/15 px-4 py-2 text-xs text-zinc-300"
               >
                 Batal
               </button>
@@ -208,7 +207,7 @@ export function ChapterManager() {
                 }}
                 className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500"
               >
-                Ya, Hapus Bab
+                Hapus
               </button>
             </div>
           </div>

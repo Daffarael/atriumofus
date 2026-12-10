@@ -3,20 +3,13 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
-  BookOpen,
-  Cloud,
   Download,
-  HardDrive,
   ImagePlus,
-  KeyRound,
-  Layers,
   LogOut,
-  MessageSquareHeart,
   Music2,
   Pencil,
   RotateCcw,
   Save,
-  Settings,
   Star,
   Trash2,
   Upload,
@@ -34,9 +27,8 @@ type TabKey = 'memories' | 'chapters' | 'settings' | 'guestbook';
 export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }) {
   return (
     <CuratorAuthGate onBackToMuseum={onBackToMuseum}>
-      {({ adminEmail, onSignOut }) => (
+      {({ onSignOut }) => (
         <CuratorDashboard
-          adminEmail={adminEmail}
           onSignOut={onSignOut}
           onBackToMuseum={onBackToMuseum}
         />
@@ -46,17 +38,14 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
 }
 
 function CuratorDashboard({
-  adminEmail,
   onSignOut,
   onBackToMuseum,
 }: {
-  adminEmail: string;
   onSignOut: () => void;
   onBackToMuseum: () => void;
 }) {
   const repo = getMuseumRepository();
   const bundle = useMuseumStore((s) => s.bundle);
-  const storageMode = useMuseumStore((s) => s.storageMode);
   const createMemory = useMuseumStore((s) => s.createMemory);
   const updateMemory = useMuseumStore((s) => s.updateMemory);
   const deleteMemory = useMuseumStore((s) => s.deleteMemory);
@@ -72,7 +61,6 @@ function CuratorDashboard({
   const [confirmDeleteMem, setConfirmDeleteMem] = useState<Memory | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
-  // Form pengaturan lokal
   const [settingsDraft, setSettingsDraft] = useState(() => bundle?.settings);
   const [dapaCode, setDapaCode] = useState('');
   const [najemyCode, setNajemyCode] = useState('');
@@ -157,9 +145,9 @@ function CuratorDashboard({
         await repo.updateAccessPass('dapa', dapaCode.trim());
         await repo.updateAccessPass('najemy', najemyCode.trim());
       }
-      setSettingsStatus('Pengaturan museum, surat & kedua kode masuk berhasil disimpan!');
+      setSettingsStatus('Tersimpan.');
     } catch (err: any) {
-      setSettingsStatus(err?.message || 'Gagal menyimpan pengaturan.');
+      setSettingsStatus(err?.message || 'Gagal menyimpan.');
     } finally {
       setSavingSettings(false);
     }
@@ -190,7 +178,7 @@ function CuratorDashboard({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `the-atrium-of-us-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `atriumofus-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -202,73 +190,56 @@ function CuratorDashboard({
     const parsed = JSON.parse(text);
     await importFullBundle(parsed);
     setSettingsDraft(parsed.settings);
-    setSettingsStatus('Data pameran berhasil diimpor!');
+    setSettingsStatus('Data berhasil diimpor.');
   };
 
   return (
-    <div className="min-h-dvh bg-[#120f0d] text-[#f5efe6] pb-16">
-      {/* Header Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#c59b62]/25 bg-[#16120f]/95 backdrop-blur-md">
+    <div className="min-h-dvh bg-zinc-950 text-zinc-100 pb-16">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3.5">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onBackToMuseum}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#c59b62]/35 bg-[#1e1814] px-3.5 py-2 text-xs font-medium text-[#f1e1c8] hover:bg-[#c59b62]/20 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2 text-xs font-medium text-zinc-100 hover:bg-white/10 transition"
             >
               <ArrowLeft className="size-4" />
-              Lihat Museum 3D
+              Lihat Museum
             </button>
-            <div>
-              <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#faf3e8]">
-                Editor Kenangan
-              </h1>
-              <div className="flex items-center gap-2 text-[11px] text-[#a79884]">
-                {storageMode === 'cloud' ? (
-                  <span className="inline-flex items-center gap-1 text-emerald-400">
-                    <Cloud className="size-3" /> Online (Supabase + Cloudinary)
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-[#d9b276]">
-                    <HardDrive className="size-3" /> Mode Lokal ({adminEmail})
-                  </span>
-                )}
-              </div>
-            </div>
+            <h1 className="font-serif-editorial text-xl sm:text-2xl font-semibold text-white">
+              Editor Kenangan
+            </h1>
           </div>
 
           <button
             type="button"
             onClick={onSignOut}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#c59b62]/25 px-3 py-1.5 text-xs text-[#cbbda9] hover:bg-red-950/30 hover:text-red-300 transition"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3 py-1.5 text-xs text-zinc-300 hover:bg-red-950/30 hover:text-red-300 transition"
           >
             <LogOut className="size-3.5" />
             Keluar
           </button>
         </div>
 
-        {/* Navigation Tabs */}
         <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 sm:px-6">
           {[
-            { id: 'memories' as TabKey, label: `Foto & Deskripsi (${bundle.memories.length})`, icon: BookOpen },
-            { id: 'chapters' as TabKey, label: `Ruangan Bab (${bundle.chapters.length})`, icon: Layers },
-            { id: 'settings' as TabKey, label: 'Judul, Surat & Lagu', icon: Settings },
-            { id: 'guestbook' as TabKey, label: `Buku Tamu (${bundle.guestbook.length})`, icon: MessageSquareHeart },
+            { id: 'memories' as TabKey, label: `Foto (${bundle.memories.length})` },
+            { id: 'chapters' as TabKey, label: `Bab (${bundle.chapters.length})` },
+            { id: 'settings' as TabKey, label: 'Pengaturan' },
+            { id: 'guestbook' as TabKey, label: `Buku Tamu (${bundle.guestbook.length})` },
           ].map((item) => {
-            const Icon = item.icon;
             const active = tab === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`inline-flex items-center gap-1.5 border-b-2 px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition ${
+                className={`border-b-2 px-4 py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap transition ${
                   active
-                    ? 'border-[#c59b62] text-[#f4dfb9]'
-                    : 'border-transparent text-[#9d8f7d] hover:text-[#eae0d0]'
+                    ? 'border-white text-white'
+                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
                 }`}
               >
-                <Icon className="size-4" />
                 {item.label}
               </button>
             );
@@ -277,27 +248,21 @@ function CuratorDashboard({
       </header>
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 pt-6">
-        {/* ============================================================= */}
-        {/* TAB 1: FOTO & DESKRIPSI (DINAMIS TAMBAH / EDIT / HAPUS)       */}
-        {/* ============================================================= */}
         {tab === 'memories' && (
           <div className="space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-[#b5a793]">Filter Bab:</span>
-                <select
-                  value={filterChapter}
-                  onChange={(e) => setFilterChapter(e.target.value)}
-                  className="rounded-xl border border-[#c59b62]/30 bg-[#181411] px-3 py-1.5 text-xs text-[#faf3e8]"
-                >
-                  <option value="all">Semua Bab ({bundle.memories.length})</option>
-                  {sortedChapters.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={filterChapter}
+                onChange={(e) => setFilterChapter(e.target.value)}
+                className="rounded-xl border border-white/15 bg-zinc-900 px-3 py-2 text-xs text-white"
+              >
+                <option value="all">Semua Bab ({bundle.memories.length})</option>
+                {sortedChapters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title}
+                  </option>
+                ))}
+              </select>
 
               <button
                 type="button"
@@ -305,28 +270,26 @@ function CuratorDashboard({
                   setEditingMemory(null);
                   setShowMemoryModal(true);
                 }}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#c59b62] px-4 py-2.5 text-sm font-semibold text-[#17120e] shadow hover:bg-[#d8af75] transition"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 shadow hover:bg-zinc-200 transition"
               >
                 <ImagePlus className="size-4" />
-                Tambah Foto & Deskripsi
+                Tambah Foto
               </button>
             </div>
 
             {sortedMemories.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#c59b62]/30 bg-[#171310] p-12 text-center">
-                <p className="text-sm text-[#c7baa6]">
-                  Belum ada foto pada pilihan bab ini.
-                </p>
+              <div className="rounded-2xl border border-dashed border-white/15 bg-zinc-900/50 p-12 text-center">
+                <p className="text-sm text-zinc-400">Belum ada foto.</p>
                 <button
                   type="button"
                   onClick={() => {
                     setEditingMemory(null);
                     setShowMemoryModal(true);
                   }}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#c59b62] px-4 py-2 text-xs font-semibold text-[#17120e]"
+                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-zinc-900 hover:bg-zinc-200"
                 >
                   <ImagePlus className="size-4" />
-                  Tambah Foto Pertama
+                  Tambah Foto
                 </button>
               </div>
             ) : (
@@ -336,45 +299,47 @@ function CuratorDashboard({
                   return (
                     <div
                       key={mem.id}
-                      className="flex flex-col justify-between rounded-2xl border border-[#c59b62]/25 bg-[#171310] overflow-hidden shadow-lg"
+                      className="flex flex-col justify-between rounded-2xl border border-white/10 bg-zinc-900/75 overflow-hidden shadow-lg"
                     >
                       <div>
-                        <div className="relative h-48 bg-[#0e0b09] flex items-center justify-center overflow-hidden">
+                        <div className="relative h-48 bg-black/40 flex items-center justify-center overflow-hidden">
                           <img
                             src={optimizeMediaUrl(mem.image_url, 600)}
                             alt={mem.title}
                             className="h-full w-full object-cover"
                           />
-                          <div className="absolute left-2.5 top-2.5 rounded-full bg-[#14100d]/85 px-2.5 py-0.5 text-[11px] font-mono-plaque text-[#e9c88f] tabular-nums">
+                          <div className="absolute left-2.5 top-2.5 rounded-full bg-black/70 px-2.5 py-0.5 text-[11px] font-mono-plaque text-zinc-200 tabular-nums">
                             #{idx + 1}
                           </div>
                           {mem.is_featured && (
-                            <div className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-[#c59b62] px-2.5 py-0.5 text-[10px] font-bold text-[#17120e]">
+                            <div className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-zinc-900">
                               <Star className="size-3" /> Sorotan
                             </div>
                           )}
                         </div>
                         <div className="p-4">
-                          <div className="text-[11px] text-[#c59b62] truncate">
-                            {chap?.title || 'Tanpa Bab'} • {mem.memory_date || 'Tanpa tanggal'}
+                          <div className="text-[11px] text-zinc-400 truncate">
+                            {chap?.title || 'Tanpa Bab'}{mem.memory_date ? ` • ${mem.memory_date}` : ''}
                           </div>
-                          <h3 className="font-serif-editorial mt-1 text-xl font-semibold text-[#faf3e8] line-clamp-1">
+                          <h3 className="font-serif-editorial mt-1 text-xl font-semibold text-white line-clamp-1">
                             {mem.title}
                           </h3>
-                          <p className="mt-1.5 text-xs leading-relaxed text-[#bcae9b] line-clamp-3">
-                            {mem.description || 'Belum ada deskripsi.'}
-                          </p>
+                          {mem.description && (
+                            <p className="mt-1.5 text-xs leading-relaxed text-zinc-400 line-clamp-3">
+                              {mem.description}
+                            </p>
+                          )}
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-[#c59b62]/15 px-4 py-2.5 bg-[#13100d]">
+                      <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 bg-black/20">
                         <div className="flex gap-1">
                           <button
                             type="button"
                             disabled={idx === 0}
                             onClick={() => handleMoveMemory(idx, -1)}
-                            aria-label="Geser foto ke atas"
-                            className="rounded-lg border border-[#c59b62]/20 p-1.5 text-[#cbbda9] hover:bg-[#c59b62]/15 disabled:opacity-30"
+                            aria-label="Geser ke atas"
+                            className="rounded-lg border border-white/15 p-1.5 text-zinc-300 hover:bg-white/10 disabled:opacity-30"
                           >
                             <ArrowUp className="size-3.5" />
                           </button>
@@ -382,8 +347,8 @@ function CuratorDashboard({
                             type="button"
                             disabled={idx === sortedMemories.length - 1}
                             onClick={() => handleMoveMemory(idx, 1)}
-                            aria-label="Geser foto ke bawah"
-                            className="rounded-lg border border-[#c59b62]/20 p-1.5 text-[#cbbda9] hover:bg-[#c59b62]/15 disabled:opacity-30"
+                            aria-label="Geser ke bawah"
+                            className="rounded-lg border border-white/15 p-1.5 text-zinc-300 hover:bg-white/10 disabled:opacity-30"
                           >
                             <ArrowDown className="size-3.5" />
                           </button>
@@ -396,7 +361,7 @@ function CuratorDashboard({
                               setEditingMemory(mem);
                               setShowMemoryModal(true);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#c59b62]/30 px-2.5 py-1 text-xs text-[#e9dcc9] hover:bg-[#c59b62]/15"
+                            className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-xs text-zinc-200 hover:bg-white/10"
                           >
                             <Pencil className="size-3" /> Edit
                           </button>
@@ -417,91 +382,76 @@ function CuratorDashboard({
           </div>
         )}
 
-        {/* ============================================================= */}
-        {/* TAB 2: RUANGAN BAB                                            */}
-        {/* ============================================================= */}
         {tab === 'chapters' && <ChapterManager />}
 
-        {/* ============================================================= */}
-        {/* TAB 3: PENGATURAN PAMERAN, SURAT AKHIR & LAGU                 */}
-        {/* ============================================================= */}
         {tab === 'settings' && activeSettings && (
           <div className="space-y-6">
             <form
               onSubmit={handleSaveSettingsSubmit}
-              className="rounded-2xl border border-[#c59b62]/30 bg-[#171310] p-6 space-y-5"
+              className="rounded-2xl border border-white/10 bg-zinc-900/75 p-6 space-y-5"
             >
-              <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf3e8]">
-                Identitas Pameran, Surat & Musik
-              </h2>
-
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-1">Judul Pameran</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Judul Pameran</label>
                   <input
                     type="text"
                     value={activeSettings.exhibition_title}
                     onChange={(e) =>
                       setSettingsDraft({ ...activeSettings, exhibition_title: e.target.value })
                     }
-                    className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-1">Subjudul Pameran</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Subjudul</label>
                   <input
                     type="text"
                     value={activeSettings.exhibition_subtitle}
                     onChange={(e) =>
                       setSettingsDraft({ ...activeSettings, exhibition_subtitle: e.target.value })
                     }
-                    className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-1">Nama Pengirim / Kurator</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Pengirim</label>
                   <input
                     type="text"
                     value={activeSettings.sender_name}
                     onChange={(e) =>
                       setSettingsDraft({ ...activeSettings, sender_name: e.target.value })
                     }
-                    className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-1">Nama Penerima</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Penerima</label>
                   <input
                     type="text"
                     value={activeSettings.recipient_name}
                     onChange={(e) =>
                       setSettingsDraft({ ...activeSettings, recipient_name: e.target.value })
                     }
-                    className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs text-[#c7b7a0] mb-1">
-                  Pengantar di Podium Pintu Masuk (Foyer)
-                </label>
+                <label className="block text-xs text-zinc-400 mb-1">Pengantar Foyer</label>
                 <textarea
                   rows={3}
                   value={activeSettings.foyer_intro}
                   onChange={(e) =>
                     setSettingsDraft({ ...activeSettings, foyer_intro: e.target.value })
                   }
-                  className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                  className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                 />
               </div>
 
-              <div className="border-t border-[#c59b62]/15 pt-4 space-y-4">
-                <h3 className="font-serif-editorial text-xl font-semibold text-[#eed8b3]">
-                  Surat Penutup di Ruang Akhir (The Golden Sanctuary)
-                </h3>
+              <div className="border-t border-white/10 pt-4 space-y-4">
                 <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-1">Judul Surat</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Judul Surat Penutup</label>
                   <input
                     type="text"
                     value={activeSettings.finale_letter_title}
@@ -511,13 +461,13 @@ function CuratorDashboard({
                         finale_letter_title: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-1">Isi Surat Lengkap</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Isi Surat Penutup</label>
                   <textarea
-                    rows={6}
+                    rows={5}
                     value={activeSettings.finale_letter_body}
                     onChange={(e) =>
                       setSettingsDraft({
@@ -525,17 +475,14 @@ function CuratorDashboard({
                         finale_letter_body: e.target.value,
                       })
                     }
-                    className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8]"
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white"
                   />
                 </div>
               </div>
 
-              {/* Musik & PIN Pintu Masuk */}
-              <div className="border-t border-[#c59b62]/15 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="border-t border-white/10 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="block text-xs text-[#c7b7a0]">
-                    Musik Latar Pameran (.mp3)
-                  </label>
+                  <label className="block text-xs text-zinc-400">Musik Latar (.mp3)</label>
                   <div className="flex gap-2">
                     <input
                       type="text"
@@ -544,11 +491,11 @@ function CuratorDashboard({
                         setSettingsDraft({ ...activeSettings, audio_title: e.target.value })
                       }
                       placeholder="Judul lagu..."
-                      className="flex-1 rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3 py-2 text-xs text-[#faf3e8]"
+                      className="flex-1 rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-xs text-white"
                     />
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#c59b62]/40 bg-[#c59b62]/15 px-3 py-2 text-xs font-medium text-[#eed8b3] hover:bg-[#c59b62]/25">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-xs font-medium text-white hover:bg-white/15">
                       <Music2 className="size-3.5" />
-                      <span>{uploadingAudio ? '...' : 'Pilih MP3'}</span>
+                      <span>{uploadingAudio ? '...' : 'MP3'}</span>
                       <input
                         type="file"
                         accept="audio/*"
@@ -566,78 +513,61 @@ function CuratorDashboard({
                         audio_url: e.target.value.trim() || null,
                       })
                     }
-                    placeholder="Atau tempel URL file .mp3..."
-                    className="w-full rounded-xl border border-[#c59b62]/25 bg-[#120e0c] px-3 py-1.5 text-xs text-[#dfd2be]"
+                    placeholder="URL .mp3 (opsional)..."
+                    className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs text-zinc-300"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs text-[#c7b7a0] mb-2">
-                    <span className="inline-flex items-center gap-1.5">
-                      <KeyRound className="size-3.5 text-[#d7ac6c]" />
-                      Gerbang 2 Kode Eksklusif (Dapa & Najemy)
-                    </span>
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div>
-                      <span className="block text-[11px] text-[#baa992] mb-1">Kode Masuk Dapa</span>
-                      <input
-                        type="text"
-                        value={dapaCode}
-                        onChange={(e) => setDapaCode(e.target.value)}
-                        placeholder="Misal: DAPA01"
-                        className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3 py-2 text-sm text-[#faf3e8] font-mono"
-                      />
-                    </div>
-                    <div>
-                      <span className="block text-[11px] text-[#baa992] mb-1">Kode Masuk Najemy</span>
-                      <input
-                        type="text"
-                        value={najemyCode}
-                        onChange={(e) => setNajemyCode(e.target.value)}
-                        placeholder="Misal: NAJEMY02"
-                        className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3 py-2 text-sm text-[#faf3e8] font-mono"
-                      />
-                    </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Kode Dapa</label>
+                    <input
+                      type="text"
+                      value={dapaCode}
+                      onChange={(e) => setDapaCode(e.target.value)}
+                      placeholder="DAPA01"
+                      className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white font-mono"
+                    />
                   </div>
-                  <p className="mt-1.5 text-[11px] text-[#8f816f]">
-                    Hanya pemilik 2 kode ini yang dapat masuk ke ruang galeri dan bertemu secara online (maks. 1 sesi aktif untuk Dapa & 1 sesi aktif untuk Najemy).
-                  </p>
+                  <div>
+                    <label className="block text-xs text-zinc-400 mb-1">Kode Najemy</label>
+                    <input
+                      type="text"
+                      value={najemyCode}
+                      onChange={(e) => setNajemyCode(e.target.value)}
+                      placeholder="NAJEMY02"
+                      className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-sm text-white font-mono"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#c59b62]/20">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
                 <span className="text-xs text-emerald-400">{settingsStatus}</span>
                 <button
                   type="submit"
                   disabled={savingSettings}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#c59b62] px-5 py-2.5 text-sm font-semibold text-[#17120e] hover:bg-[#d8af75] disabled:opacity-50 transition"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
                 >
                   <Save className="size-4" />
-                  {savingSettings ? 'Menyimpan...' : 'Simpan Semua Perubahan'}
+                  {savingSettings ? 'Menyimpan...' : 'Simpan'}
                 </button>
               </div>
             </form>
 
-            {/* Backup & Reset */}
-            <div className="rounded-2xl border border-[#c59b62]/25 bg-[#171310] p-5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-[#faf3e8]">Cadangkan / Migrasi Data</h3>
-                <p className="text-xs text-[#a59683]">
-                  Unduh seluruh daftar cerita ke JSON atau kembalikan ke foto simulasi awal.
-                </p>
-              </div>
+            <div className="rounded-2xl border border-white/10 bg-zinc-900/75 p-5 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-medium text-zinc-200">Backup Data</span>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={handleExportJson}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#c59b62]/35 px-3.5 py-2 text-xs text-[#e9dcc9] hover:bg-[#c59b62]/15"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3.5 py-2 text-xs text-zinc-200 hover:bg-white/10"
                 >
                   <Download className="size-3.5" /> Ekspor JSON
                 </button>
                 {repo.mode === 'local' && (
                   <>
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#c59b62]/35 px-3.5 py-2 text-xs text-[#e9dcc9] hover:bg-[#c59b62]/15">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 px-3.5 py-2 text-xs text-zinc-200 hover:bg-white/10">
                       <Upload className="size-3.5" /> Impor JSON
                       <input
                         type="file"
@@ -651,7 +581,7 @@ function CuratorDashboard({
                       onClick={() => setConfirmReset(true)}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/35 px-3.5 py-2 text-xs text-red-400 hover:bg-red-950/30"
                     >
-                      <RotateCcw className="size-3.5" /> Reset Awal
+                      <RotateCcw className="size-3.5" /> Reset
                     </button>
                   </>
                 )}
@@ -660,40 +590,34 @@ function CuratorDashboard({
           </div>
         )}
 
-        {/* ============================================================= */}
-        {/* TAB 4: BUKU TAMU                                              */}
-        {/* ============================================================= */}
         {tab === 'guestbook' && (
           <div className="space-y-4">
-            <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf3e8]">
-              Pesan di Buku Tamu Museum
-            </h2>
             {bundle.guestbook.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#c59b62]/25 p-10 text-center text-sm text-[#a59683]">
-                Belum ada pesan yang ditulis di Ruang Akhir.
+              <div className="rounded-2xl border border-dashed border-white/15 p-10 text-center text-sm text-zinc-400">
+                Belum ada pesan.
               </div>
             ) : (
               <div className="space-y-3">
                 {bundle.guestbook.map((g) => (
                   <div
                     key={g.id}
-                    className="flex items-start justify-between gap-4 rounded-2xl border border-[#c59b62]/20 bg-[#171310] p-5"
+                    className="flex items-start justify-between gap-4 rounded-2xl border border-white/10 bg-zinc-900/75 p-5"
                   >
                     <div>
-                      <div className="flex items-center gap-2 text-xs text-[#d6ad6f]">
+                      <div className="flex items-center gap-2 text-xs text-zinc-300">
                         <span className="font-semibold">{g.author_name}</span>
                         <span>•</span>
-                        <span className="text-[#8e806f]">
+                        <span className="text-zinc-500">
                           {new Date(g.created_at).toLocaleString('id-ID')}
                         </span>
                       </div>
-                      <p className="mt-2 text-sm text-[#eee4d5] whitespace-pre-line">{g.message}</p>
+                      <p className="mt-2 text-sm text-zinc-200 whitespace-pre-line">{g.message}</p>
                     </div>
                     <button
                       type="button"
                       onClick={() => deleteGuestbook(g.id)}
-                      aria-label="Hapus pesan buku tamu"
-                      className="rounded-lg p-1.5 text-[#8f806e] hover:bg-red-950/40 hover:text-red-400 transition"
+                      aria-label="Hapus pesan"
+                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-950/40 hover:text-red-400 transition"
                     >
                       <Trash2 className="size-4" />
                     </button>
@@ -705,7 +629,6 @@ function CuratorDashboard({
         )}
       </main>
 
-      {/* Modal Tambah/Edit Foto */}
       {showMemoryModal && (
         <MemoryEditorModal
           chapters={sortedChapters}
@@ -716,21 +639,17 @@ function CuratorDashboard({
         />
       )}
 
-      {/* AlertDialog Konfirmasi Hapus Foto */}
       {confirmDeleteMem && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-red-500/40 bg-[#191411] p-6 shadow-2xl">
-            <h3 className="font-serif-editorial text-2xl font-semibold text-[#faf3e8]">
-              Hapus Foto “{confirmDeleteMem.title}”?
+          <div className="w-full max-w-md rounded-2xl border border-red-500/40 bg-zinc-900 p-6 shadow-2xl">
+            <h3 className="font-serif-editorial text-2xl font-semibold text-white">
+              Hapus “{confirmDeleteMem.title}”?
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#cfc1ad]">
-              Bingkai foto ini akan dihapus dari dinding museum 3D secara permanen.
-            </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmDeleteMem(null)}
-                className="rounded-xl border border-[#c59b62]/30 px-4 py-2 text-xs text-[#e5d8c5]"
+                className="rounded-xl border border-white/15 px-4 py-2 text-xs text-zinc-300"
               >
                 Batal
               </button>
@@ -742,28 +661,24 @@ function CuratorDashboard({
                 }}
                 className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500"
               >
-                Ya, Hapus Foto
+                Hapus
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* AlertDialog Reset Placeholder */}
       {confirmReset && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-red-500/40 bg-[#191411] p-6 shadow-2xl">
-            <h3 className="font-serif-editorial text-2xl font-semibold text-[#faf3e8]">
-              Reset ke Data Simulasi Awal?
+          <div className="w-full max-w-md rounded-2xl border border-red-500/40 bg-zinc-900 p-6 shadow-2xl">
+            <h3 className="font-serif-editorial text-2xl font-semibold text-white">
+              Reset ke Data Awal?
             </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#cfc1ad]">
-              Seluruh perubahan lokal akan dikembalikan ke 6 foto contoh awal. Sebaiknya Ekspor JSON dulu bila ingin mencadangkan.
-            </p>
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="rounded-xl border border-[#c59b62]/30 px-4 py-2 text-xs text-[#e5d8c5]"
+                className="rounded-xl border border-white/15 px-4 py-2 text-xs text-zinc-300"
               >
                 Batal
               </button>
@@ -775,7 +690,7 @@ function CuratorDashboard({
                 }}
                 className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-500"
               >
-                Reset Sekarang
+                Reset
               </button>
             </div>
           </div>

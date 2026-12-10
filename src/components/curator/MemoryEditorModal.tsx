@@ -84,11 +84,11 @@ export function MemoryEditorModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!imageUrl.trim()) {
-      setErrorMsg('Pilih atau unggah foto kenangan terlebih dahulu.');
+      setErrorMsg('Pilih atau unggah foto terlebih dahulu.');
       return;
     }
     if (!chapterId) {
-      setErrorMsg('Pilih minimal satu Bab / Ruangan terlebih dahulu.');
+      setErrorMsg('Pilih minimal satu Bab terlebih dahulu.');
       return;
     }
     setSaving(true);
@@ -110,7 +110,7 @@ export function MemoryEditorModal({
       });
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal menyimpan kenangan.');
+      setErrorMsg(err?.message || 'Gagal menyimpan.');
     } finally {
       setSaving(false);
     }
@@ -118,25 +118,24 @@ export function MemoryEditorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-2xl border border-[#c59b62]/40 bg-[#181411] shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#c59b62]/20 px-6 py-4">
-          <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf3e8]">
-            {initialMemory ? 'Edit Bingkai Kenangan' : 'Tambah Kenangan Baru'}
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-2xl border border-white/12 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
+          <h2 className="font-serif-editorial text-2xl font-semibold text-white">
+            {initialMemory ? 'Edit Foto' : 'Tambah Foto'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup form"
-            className="rounded-full p-1.5 text-[#cabda9] hover:bg-[#c59b62]/20"
+            className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
           >
             <X className="size-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-4">
-          {/* Upload Foto & Pratinjau */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-dashed border-[#c59b62]/40 bg-[#120e0c] p-4">
-            <div className="flex h-44 items-center justify-center overflow-hidden rounded-lg bg-[#0d0a08] border border-[#c59b62]/15">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-dashed border-white/15 bg-black/25 p-4">
+            <div className="flex h-44 items-center justify-center overflow-hidden rounded-lg bg-black/40 border border-white/10">
               {imageUrl ? (
                 <img
                   src={imageUrl}
@@ -144,24 +143,18 @@ export function MemoryEditorModal({
                   className="max-h-full max-w-full object-contain"
                 />
               ) : (
-                <span className="text-xs text-[#7d705f]">Pratinjau Foto</span>
+                <span className="text-xs text-zinc-500">Pratinjau Foto</span>
               )}
             </div>
 
             <div className="space-y-3">
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#c59b62] px-4 py-2.5 text-xs font-semibold text-[#17120e] hover:bg-[#d8af75] transition">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-200 transition">
                 {uploading ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
                   <ImagePlus className="size-4" />
                 )}
-                <span>
-                  {uploading
-                    ? 'Mengunggah...'
-                    : repo.mode === 'cloud'
-                    ? 'Unggah ke Cloudinary'
-                    : 'Pilih Foto dari Perangkat'}
-                </span>
+                <span>{uploading ? 'Mengunggah...' : 'Pilih / Unggah Foto'}</span>
                 <input
                   type="file"
                   accept="image/*"
@@ -170,57 +163,39 @@ export function MemoryEditorModal({
                 />
               </label>
 
-              <div>
-                <label className="block text-[11px] text-[#9e907c] mb-1">
-                  Atau tempel URL foto langsung:
-                </label>
-                <input
-                  type="text"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://... atau /placeholders/..."
-                  className="w-full rounded-lg border border-[#c59b62]/25 bg-[#191411] px-3 py-1.5 text-xs text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
-                />
-              </div>
-
-              <div className="text-[11px] text-[#b4a48e]">
-                Rasio bingkai terdeteksi:{' '}
-                <strong className="text-[#e6c286]">
-                  {aspectRatio > 1.05
-                    ? 'Landscape (Horizontal)'
-                    : aspectRatio < 0.95
-                    ? 'Portrait (Tegak)'
-                    : 'Persegi'}
-                </strong>{' '}
-                ({aspectRatio})
-              </div>
+              <input
+                type="text"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                placeholder="Atau tempel URL foto..."
+                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-white/35 focus:outline-none"
+              />
             </div>
           </div>
 
-          {/* Metadata & Judul */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#d6c7b2] mb-1">
-                Judul Kenangan *
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
+                Judul *
               </label>
               <input
                 type="text"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Misal: Senja Pertama di Pantai"
-                className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                placeholder="Judul foto"
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-[#d6c7b2] mb-1">
-                Ruangan / Bab *
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
+                Bab *
               </label>
               <select
                 value={chapterId}
                 onChange={(e) => setChapterId(e.target.value)}
-                className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
               >
                 {chapters.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -233,65 +208,65 @@ export function MemoryEditorModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-[#d6c7b2] mb-1">
-                Tanggal / Bulan
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
+                Tanggal
               </label>
               <input
                 type="text"
                 value={memoryDate}
                 onChange={(e) => setMemoryDate(e.target.value)}
-                placeholder="Misal: 14 Nov 2026"
-                className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                placeholder="14 Nov 2026"
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#d6c7b2] mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Lokasi
               </label>
               <input
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="Misal: Kota Solok"
-                className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                placeholder="Lokasi"
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#d6c7b2] mb-1">
-                Urutan Pajangan
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
+                Urutan
               </label>
               <input
                 type="number"
                 min={1}
                 value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value))}
-                className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#d6c7b2] mb-1">
-              Deskripsi / Cerita di Sebelah Foto
+            <label className="block text-xs font-medium text-zinc-300 mb-1">
+              Cerita / Catatan
             </label>
             <textarea
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Tuliskan cerita di balik momen ini untuk tampil pada plakat museum..."
-              className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2.5 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+              placeholder="Cerita di balik foto ini..."
+              className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-sm text-white focus:border-white/35 focus:outline-none"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-[#e5d8c5] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
             <input
               type="checkbox"
               checked={isFeatured}
               onChange={(e) => setIsFeatured(e.target.checked)}
-              className="size-4 accent-[#c59b62]"
+              className="size-4 accent-white"
             />
-            <Star className="size-3.5 text-[#d7ac6c]" />
-            <span>Tandai sebagai Sorotan Utama di Ruang Akhir (The Golden Sanctuary)</span>
+            <Star className="size-3.5 text-zinc-300" />
+            <span>Sorotan Utama</span>
           </label>
 
           {errorMsg && (
@@ -300,20 +275,20 @@ export function MemoryEditorModal({
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-[#c59b62]/20">
+          <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-[#c59b62]/30 px-4 py-2 text-sm text-[#ddd0bc] hover:bg-[#c59b62]/15 transition"
+              className="rounded-xl border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/10 transition"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving || uploading}
-              className="rounded-xl bg-[#c59b62] px-5 py-2 text-sm font-semibold text-[#17120e] hover:bg-[#d8af75] disabled:opacity-50 transition"
+              className="rounded-xl bg-white px-5 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
             >
-              {saving ? 'Menyimpan...' : 'Simpan ke Museum'}
+              {saving ? 'Menyimpan...' : 'Simpan'}
             </button>
           </div>
         </form>

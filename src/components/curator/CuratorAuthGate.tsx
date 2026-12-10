@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, KeyRound, Lock } from 'lucide-react';
 import { getMuseumRepository } from '../../lib/repository';
 
 interface CuratorAuthGateProps {
@@ -33,7 +33,7 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
       setAdminEmail(res.email);
       setPasswordInput('');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal masuk. Periksa kembali username dan password Anda.');
+      setErrorMsg(err?.message || 'Username atau password salah.');
     } finally {
       setSubmitting(false);
     }
@@ -46,8 +46,8 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
 
   if (checking) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-[#120f0d] text-sm text-[#cbbda9]">
-        Memeriksa sesi Editor...
+      <div className="flex min-h-dvh items-center justify-center bg-zinc-950 text-sm text-zinc-400">
+        Memeriksa sesi...
       </div>
     );
   }
@@ -57,36 +57,24 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#120f0d] p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#c59b62]/35 bg-[#181411] p-7 shadow-2xl">
+    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 p-4">
+      <div className="w-full max-w-md rounded-2xl border border-white/12 bg-zinc-900/90 p-7 text-zinc-100 shadow-2xl">
         <button
           type="button"
           onClick={onBackToMuseum}
-          className="inline-flex items-center gap-1.5 text-xs text-[#cbbda9] hover:text-[#faf3e8] transition"
+          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition"
         >
           <ArrowLeft className="size-3.5" />
-          Kembali ke Museum 3D
+          Kembali ke Museum
         </button>
 
-        <div className="mt-5 flex items-center gap-2.5 text-[#d7ac6c]">
-          <ShieldCheck className="size-5" />
-          <span className="text-xs uppercase tracking-widest font-semibold">
-            Editor Kenangan • {repo.mode === 'cloud' ? 'Mode Online (Supabase)' : 'Mode Lokal'}
-          </span>
-        </div>
-
-        <h1 className="font-serif-editorial mt-2 text-3xl font-semibold text-[#faf3e8]">
-          Masuk Ruang Pengelola
+        <h1 className="font-serif-editorial mt-4 text-3xl font-semibold text-white">
+          Editor Kenangan
         </h1>
-        <p className="mt-1.5 text-xs leading-relaxed text-[#a89a87]">
-          {repo.mode === 'cloud'
-            ? 'Masuk menggunakan username dan password pengelola untuk menambah, mengedit, atau menghapus foto.'
-            : 'Sedang berjalan di Mode Lokal. Masuk dengan username pengelola untuk mengelola foto secara lokal.'}
-        </p>
 
-        <form onSubmit={handleLogin} className="mt-6 space-y-4">
+        <form onSubmit={handleLogin} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-[#d6c7b2] mb-1.5">
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
               Username
             </label>
             <input
@@ -96,12 +84,12 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
               value={usernameInput}
               onChange={(e) => setUsernameInput(e.target.value)}
               placeholder="dapanajemy"
-              className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2.5 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-sm text-white focus:border-white/35 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-[#d6c7b2] mb-1.5">
+            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -111,10 +99,10 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
                 autoComplete="current-password"
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Masukkan password..."
-                className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2.5 pr-10 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                placeholder="Password..."
+                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 pr-10 text-sm text-white focus:border-white/35 focus:outline-none"
               />
-              <Lock className="size-4 text-[#8d7f6d] absolute right-3.5 top-3" />
+              <Lock className="size-4 text-zinc-500 absolute right-3.5 top-3" />
             </div>
           </div>
 
@@ -127,10 +115,10 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#c59b62] px-4 py-3 text-sm font-semibold text-[#17120e] hover:bg-[#d8af75] disabled:opacity-50 transition"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
           >
             <KeyRound className="size-4" />
-            {submitting ? 'Memeriksa...' : 'Masuk ke Editor'}
+            {submitting ? 'Memeriksa...' : 'Masuk'}
           </button>
         </form>
       </div>
