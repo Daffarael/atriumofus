@@ -1,0 +1,774 @@
+import { create } from 'zustand';
+import { getActiveStorageMode } from '../config/env';
+import { livePoseRegistry } from '../lib/livePoseRegistry';
+import { generateMuseumLayout } from '../lib/museumLayoutGenerator';
+import { MuseumRealtimeManager, type RealtimeEventType } from '../lib/realtimeSync';
+import { getMuseumRepository } from '../lib/repository';
+import { generateId } from '../lib/utils';
+import type {
+  CameraViewMode,
+  Chapter,
+  ControlMode,
+  CoupleRole,
+  ExhibitionBundle,
+  GuestbookEntry,
+  HandHoldState,
+  Memory,
+  MuseumLayout,
+  MuseumSettings,
+  PartnerPresenceState,
+  QualityPreset,
+  StorageMode,
+} from '../types/museum';
+
+interface TeleportCommand {
+  position: [number, number, number];
+  lookAt: [number, number, number];
+  nonce: number;
+}
+
+interface MuseumStoreState {
+  storageMode: StorageMode;
+  loading: boolean;
+  error: string | null;
+  bundle: ExhibitionBundle | null;
+  layout: MuseumLayout | null;
+
+  // Visitor & Experience state
+  hasEntered: boolean;
+  passcodeUnlocked: boolean;
+  activeRole: CoupleRole | null;
+  activeDisplayName: string;
+  sessionId: string;
+  kickedReason: string | null;
+  occupiedRoles: Record<CoupleRole, { sessionId: string; displayName: string; chapterTitle: string } | null>;
+  partnerOnline: boolean;
+  partnerDisplayName: string;
+  partnerChapterTitle: string;
+  partnerDistance: number | null;
+  viewMode: CameraViewMode;
+  handHoldState: HandHoldState;
+  handLeadTimestamp: number;
+  watchTogetherBy: string | null;
+
+  quality: QualityPreset;
+  controlMode: ControlMode;
+  focusedFrameIdx: number | null;
+  isGuidedTour: boolean;
+  letterModalOpen: boolean;
+  chapterDrawerOpen: boolean;
+  helpModalOpen: boolean;
+
+  // Real-time mobile touch & teleport channels (mutasi cepat di ref/state)
+  joystickVector: { x: number; y: number };
+  pendingLookDelta: { dx: number; dy: number };
+  teleportCommand: TeleportCommand | null;
+  currentChapterId: string | null;
+  currentProgressZ: number;
+
+  // Audio player state
+  audioPlaying: boolean;
+  audioMuted: boolean;
+  audioVolume: number;
+
+  // Actions
+  initLoad: () => Promise<void>;
+  verifyAndUnlockCode: (
+    code: string,
+    forceTakeover?: boolean
+  ) => Promise<{ ok: boolean; status: 'ok' | 'invalid' | 'occupied'; role?: CoupleRole; displayName?: string; message?: string }>;
+  enterMuseum: () => Promise<void>;
+  switchAccountGate: () => void;
+  unlockPasscode: () => void;
+  setQuality: (q: QualityPreset) => void;
+  setControlMode: (m: ControlMode) => void;
+  setViewMode: (v: CameraViewMode) => void;
+  toggleViewMode: () => void;
+  requestOrAcceptHandHold: () => void;
+  declineOrReleaseHandHold: () => void;
+  teleportToPartner: () => void;
+  setPartnerDistance: (d: number | null) => void;
+  publishLocalPose: (pose: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    isMoving: boolean;
+    walkingSpeed: number;
+    isLeading: boolean;
+  }) => void;
+  focusFrame: (idx: number | null, fromRemoteSync?: boolean) => void;
+  nextFrame: () => void;
+  prevFrame: () => void;
+  toggleGuidedTour: () => void;
+  stopGuidedTour: () => void;
+  setLetterModalOpen: (v: boolean) => void;
+  setChapterDrawerOpen: (v: boolean) => void;
+  setHelpModalOpen: (v: boolean) => void;
+  setJoystickVector: (x: number, y: number) => void;
+  addLookDelta: (dx: number, dy: number) => void;
+  consumeLookDelta: () => { dx: number; dy: number };
+  teleportTo: (position: [number, number, number], lookAt: [number, number, number]) => void;
+  teleportToChapter: (chapterId: string) => void;
+  teleportToSanctuary: () => void;
+  setPlayerTelemetry: (z: number) => void;
+
+  setAudioPlaying: (v: boolean) => void;
+  toggleAudioMuted: () => void;
+  setAudioVolume: (v: number) => void;
+
+  // CRUD sync actions (used both in Guestbook & Curator Studio)
+  saveSettings: (patch: Partial<MuseumSettings>) => Promise<void>;
+  createChapter: (input: Omit<Chapter, 'id' | 'created_at'>) => Promise<Chapter>;
+  updateChapter: (id: string, patch: Partial<Chapter>) => Promise<void>;
+  deleteChapter: (id: string) => Promise<void>;
+  createMemory: (input: Omit<Memory, 'id' | 'created_at'>) => Promise<Memory>;
+  updateMemory: (id: string, patch: Partial<Memory>) => Promise<void>;
+  deleteMemory: (id: string) => Promise<void>;
+  submitGuestbook: (authorName: string, message: string) => Promise<GuestbookEntry>;
+  deleteGuestbook: (id: string) => Promise<void>;
+  importFullBundle: (bundle: ExhibitionBundle) => Promise<void>;
+  resetPlaceholder: () => Promise<void>;
+}
+
+let realtimeMgr: MuseumRealtimeManager | null = null;
+
+function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRealtimeManager {
+  if (realtimeMgr) return realtimeMgr;
+
+  realtimeMgr = new MuseumRealtimeManager({
+    onPresenceChange: (occupied) => {
+      const nextOccupied: Record<
+        CoupleRole,
+        { sessionId: string; displayName: string; chapterTitle: string } | null
+      > = {
+        dapa: occupied.get('dapa') || null,
+        najemy: occupied.get('najemy') || null,
+      };
+      const myRole = get().activeRole;
+      const partnerRole: CoupleRole | null = myRole
+        ? myRole === 'dapa'
+          ? 'najemy'
+          : 'dapa'
+        : null;
+      const partnerInfo = partnerRole ? nextOccupied[partnerRole] : null;
+      const wasOnline = get().partnerOnline;
+
+      if (!partnerInfo && wasOnline) {
+        livePoseRegistry.remote = null;
+        livePoseRegistry.handMeetActive = false;
+      }
+
+      set({
+        occupiedRoles: nextOccupied,
+        partnerOnline: Boolean(partnerInfo),
+        partnerDisplayName: partnerInfo?.displayName || (partnerRole === 'dapa' ? 'Dapa' : 'Najemy'),
+        partnerChapterTitle: partnerInfo?.chapterTitle || '',
+        ...(partnerInfo
+          ? {}
+          : {
+              handHoldState: 'none' as HandHoldState,
+              partnerDistance: null,
+              watchTogetherBy: null,
+            }),
+      });
+    },
+
+    onPartnerPose: (pose: PartnerPresenceState) => {
+      const myRole = get().activeRole;
+      if (!myRole || pose.role === myRole) return;
+
+      livePoseRegistry.remote = {
+        x: pose.x,
+        y: pose.y,
+        z: pose.z,
+        yaw: pose.yaw,
+        isMoving: pose.isMoving,
+        walkingSpeed: pose.walkingSpeed,
+        isHoldingHands: pose.isHoldingHands,
+        isLeading: Boolean(pose.isLeading),
+        updatedAt: Date.now(),
+      };
+
+      const cur = get();
+      if (
+        cur.partnerChapterTitle !== pose.chapterTitle ||
+        cur.partnerDisplayName !== pose.displayName
+      ) {
+        set({
+          partnerOnline: true,
+          partnerChapterTitle: pose.chapterTitle,
+          partnerDisplayName: pose.displayName,
+        });
+      }
+    },
+
+    onEvent: (fromRole: CoupleRole, type: RealtimeEventType, payload: Record<string, any>) => {
+      const state = get();
+      if (type === 'session_takeover') {
+        if (
+          state.activeRole &&
+          payload.targetRole === state.activeRole &&
+          payload.newSessionId !== state.sessionId
+        ) {
+          realtimeMgr?.leaveRoom();
+          livePoseRegistry.remote = null;
+          livePoseRegistry.handMeetActive = false;
+          set({
+            hasEntered: false,
+            passcodeUnlocked: false,
+            activeRole: null,
+            handHoldState: 'none',
+            partnerOnline: false,
+            focusedFrameIdx: null,
+            kickedReason: 'Sesi akun Anda baru saja diambil alih oleh jendela atau laptop lain.',
+          });
+        }
+        return;
+      }
+
+      if (!state.activeRole || fromRole === state.activeRole) return;
+
+      if (type === 'hand_request') {
+        if (state.handHoldState === 'outgoing') {
+          set({ handHoldState: 'connected', viewMode: 'third' });
+          realtimeMgr?.sendEvent('hand_accept', {});
+        } else if (state.handHoldState === 'none') {
+          set({ handHoldState: 'incoming' });
+        }
+      } else if (type === 'hand_accept') {
+        set({ handHoldState: 'connected', viewMode: 'third' });
+      } else if (type === 'hand_release') {
+        livePoseRegistry.handMeetActive = false;
+        set({ handHoldState: 'none', watchTogetherBy: null });
+      } else if (type === 'focus_memory') {
+        if (state.handHoldState === 'connected' && typeof payload.idx === 'number') {
+          set({
+            focusedFrameIdx: payload.idx,
+            letterModalOpen: false,
+            isGuidedTour: false,
+            watchTogetherBy: state.partnerDisplayName,
+          });
+        }
+      } else if (type === 'close_memory') {
+        if (state.handHoldState === 'connected') {
+          set({ focusedFrameIdx: null, watchTogetherBy: null });
+        }
+      }
+    },
+  });
+
+  realtimeMgr.startObserver();
+  return realtimeMgr;
+}
+
+export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
+  storageMode: getActiveStorageMode(),
+  loading: true,
+  error: null,
+  bundle: null,
+  layout: null,
+
+  hasEntered: false,
+  passcodeUnlocked: false,
+  activeRole: null,
+  activeDisplayName: 'Pengunjung',
+  sessionId: generateId('sess'),
+  kickedReason: null,
+  occupiedRoles: { dapa: null, najemy: null },
+  partnerOnline: false,
+  partnerDisplayName: 'Najemy',
+  partnerChapterTitle: '',
+  partnerDistance: null,
+  viewMode: 'first',
+  handHoldState: 'none',
+  handLeadTimestamp: 0,
+  watchTogetherBy: null,
+
+  quality: 'balanced',
+  controlMode: 'drag', // Default ramah semua pengguna (kursor terlihat + klik & geser)
+  focusedFrameIdx: null,
+  isGuidedTour: false,
+  letterModalOpen: false,
+  chapterDrawerOpen: false,
+  helpModalOpen: false,
+
+  joystickVector: { x: 0, y: 0 },
+  pendingLookDelta: { dx: 0, dy: 0 },
+  teleportCommand: null,
+  currentChapterId: null,
+  currentProgressZ: 2.4,
+
+  audioPlaying: false,
+  audioMuted: false,
+  audioVolume: 0.42,
+
+  initLoad: async () => {
+    set({ loading: true, error: null });
+    ensureRealtimeManager(set, get);
+    try {
+      const repo = getMuseumRepository();
+      const bundle = await repo.loadExhibition();
+      const layout = generateMuseumLayout(bundle.chapters, bundle.memories);
+      set({
+        bundle,
+        layout,
+        loading: false,
+        passcodeUnlocked: false,
+        currentChapterId: bundle.chapters[0]?.id ?? null,
+      });
+    } catch (err: any) {
+      set({
+        loading: false,
+        error: err?.message || 'Gagal memuat data pameran museum.',
+      });
+    }
+  },
+
+  verifyAndUnlockCode: async (code, forceTakeover = false) => {
+    const repo = getMuseumRepository();
+    const res = await repo.verifyGalleryCode(code);
+    if (!res.valid || !res.role) {
+      return {
+        ok: false,
+        status: 'invalid',
+        message: 'Kode masuk tidak cocok. Pastikan kamu memakai kode Dapa atau Najemy.',
+      };
+    }
+
+    const mgr = ensureRealtimeManager(set, get);
+    const existing = get().occupiedRoles[res.role];
+    const mySess = get().sessionId;
+
+    if (existing && existing.sessionId !== mySess && !forceTakeover) {
+      return {
+        ok: false,
+        status: 'occupied',
+        role: res.role,
+        displayName: res.displayName || (res.role === 'dapa' ? 'Dapa' : 'Najemy'),
+        message: `Sesi untuk ${res.displayName} saat ini sedang aktif di tab/laptop lain (maksimal 1 koneksi per orang).`,
+      };
+    }
+
+    if (existing && existing.sessionId !== mySess && forceTakeover) {
+      mgr.sendEvent(
+        'session_takeover',
+        { targetRole: res.role, newSessionId: mySess },
+        res.role
+      );
+    }
+
+    const partnerRole: CoupleRole = res.role === 'dapa' ? 'najemy' : 'dapa';
+    const partnerSlot = get().occupiedRoles[partnerRole];
+
+    set({
+      passcodeUnlocked: true,
+      activeRole: res.role,
+      activeDisplayName: res.displayName || (res.role === 'dapa' ? 'Dapa' : 'Najemy'),
+      kickedReason: null,
+      partnerOnline: Boolean(partnerSlot),
+      partnerDisplayName: partnerSlot?.displayName || (partnerRole === 'dapa' ? 'Dapa' : 'Najemy'),
+      partnerChapterTitle: partnerSlot?.chapterTitle || '',
+    });
+
+    return {
+      ok: true,
+      status: 'ok',
+      role: res.role,
+      displayName: res.displayName || undefined,
+    };
+  },
+
+  enterMuseum: async () => {
+    const { bundle, activeRole, activeDisplayName, sessionId, currentChapterId } = get();
+    if (!activeRole) return;
+    const mgr = ensureRealtimeManager(set, get);
+    const chapTitle =
+      bundle?.chapters.find((c) => c.id === currentChapterId)?.title || 'Foyer Pembuka';
+
+    await mgr.enterRoom({
+      role: activeRole,
+      displayName: activeDisplayName,
+      sessionId,
+      chapterTitle: chapTitle,
+    });
+
+    // Spawn agak berdampingan kalau masuk berdua agar tidak bertumpuk tepat di satu titik
+    const spawnX = activeRole === 'dapa' ? -0.55 : 0.55;
+    livePoseRegistry.local.x = spawnX;
+    livePoseRegistry.local.z = 2.4;
+
+    set({
+      hasEntered: true,
+      audioPlaying: Boolean(bundle?.settings.audio_url),
+      teleportCommand: {
+        position: [spawnX, 1.65, 2.4],
+        lookAt: [0, 1.65, -4],
+        nonce: Date.now(),
+      },
+    });
+  },
+
+  switchAccountGate: () => {
+    realtimeMgr?.leaveRoom();
+    livePoseRegistry.remote = null;
+    livePoseRegistry.handMeetActive = false;
+    set({
+      hasEntered: false,
+      passcodeUnlocked: false,
+      activeRole: null,
+      handHoldState: 'none',
+      partnerOnline: false,
+      partnerDistance: null,
+      focusedFrameIdx: null,
+      watchTogetherBy: null,
+    });
+  },
+
+  unlockPasscode: () => set({ passcodeUnlocked: true }),
+  setQuality: (quality) => set({ quality }),
+  setControlMode: (controlMode) => set({ controlMode }),
+  setViewMode: (viewMode) => set({ viewMode }),
+  toggleViewMode: () =>
+    set((s) => ({ viewMode: s.viewMode === 'first' ? 'third' : 'first' })),
+
+  requestOrAcceptHandHold: () => {
+    const { partnerOnline, handHoldState } = get();
+    if (!partnerOnline) return;
+    if (handHoldState === 'none') {
+      set({ handHoldState: 'outgoing' });
+      realtimeMgr?.sendEvent('hand_request', {});
+    } else if (handHoldState === 'incoming') {
+      set({ handHoldState: 'connected', viewMode: 'third' });
+      realtimeMgr?.sendEvent('hand_accept', {});
+    } else if (handHoldState === 'connected' || handHoldState === 'outgoing') {
+      livePoseRegistry.handMeetActive = false;
+      set({ handHoldState: 'none', watchTogetherBy: null });
+      realtimeMgr?.sendEvent('hand_release', {});
+    }
+  },
+
+  declineOrReleaseHandHold: () => {
+    livePoseRegistry.handMeetActive = false;
+    set({ handHoldState: 'none', watchTogetherBy: null });
+    realtimeMgr?.sendEvent('hand_release', {});
+  },
+
+  teleportToPartner: () => {
+    const remote = livePoseRegistry.remote;
+    if (!remote) return;
+    const role = get().activeRole;
+    const sideOffset = role === 'dapa' ? -0.95 : 0.95;
+    const rightX = Math.cos(remote.yaw);
+    const rightZ = -Math.sin(remote.yaw);
+    const destX = remote.x + rightX * sideOffset;
+    const destZ = remote.z + rightZ * sideOffset;
+    get().teleportTo([destX, 1.65, destZ], [remote.x, 1.55, remote.z]);
+  },
+
+  setPartnerDistance: (partnerDistance) => {
+    if (get().partnerDistance !== partnerDistance) {
+      set({ partnerDistance });
+    }
+  },
+
+  publishLocalPose: (pose) => {
+    const { activeRole, activeDisplayName, sessionId, bundle, currentChapterId, focusedFrameIdx, handHoldState } =
+      get();
+    if (!activeRole || !realtimeMgr) return;
+
+    const chapterTitle =
+      bundle?.chapters.find((c) => c.id === currentChapterId)?.title ||
+      (currentChapterId === 'golden-sanctuary' ? 'The Golden Sanctuary' : 'Foyer Pembuka');
+
+    realtimeMgr.updateChapterPresence(chapterTitle);
+    realtimeMgr.sendPose({
+      role: activeRole,
+      displayName: activeDisplayName,
+      sessionId,
+      x: Number(pose.x.toFixed(3)),
+      y: Number(pose.y.toFixed(3)),
+      z: Number(pose.z.toFixed(3)),
+      yaw: Number(pose.yaw.toFixed(4)),
+      isMoving: pose.isMoving,
+      walkingSpeed: pose.walkingSpeed,
+      chapterTitle,
+      focusedFrameIdx,
+      isHoldingHands: handHoldState === 'connected',
+      isLeading: pose.isLeading,
+      partnerRole: activeRole === 'dapa' ? 'najemy' : 'dapa',
+      updatedAt: Date.now(),
+    });
+  },
+
+  focusFrame: (idx, fromRemoteSync = false) => {
+    const { handHoldState, isGuidedTour } = get();
+    set({
+      focusedFrameIdx: idx,
+      isGuidedTour: idx === null ? false : isGuidedTour,
+      letterModalOpen: false,
+      watchTogetherBy: fromRemoteSync ? get().watchTogetherBy : null,
+    });
+    if (!fromRemoteSync && handHoldState === 'connected') {
+      if (idx !== null) {
+        realtimeMgr?.sendEvent('focus_memory', { idx });
+      } else {
+        realtimeMgr?.sendEvent('close_memory', {});
+      }
+    }
+  },
+
+  nextFrame: () => {
+    const { layout, focusedFrameIdx } = get();
+    if (!layout || layout.frames.length === 0) return;
+    if (focusedFrameIdx === null) {
+      get().focusFrame(0);
+    } else if (focusedFrameIdx + 1 < layout.frames.length) {
+      get().focusFrame(focusedFrameIdx + 1);
+    } else {
+      // Selesai foto terakhir -> arahkan langsung ke Golden Sanctuary!
+      get().focusFrame(null);
+      set({ isGuidedTour: false });
+      get().teleportToSanctuary();
+    }
+  },
+
+  prevFrame: () => {
+    const { layout, focusedFrameIdx } = get();
+    if (!layout || layout.frames.length === 0) return;
+    if (focusedFrameIdx === null) {
+      get().focusFrame(layout.frames.length - 1);
+    } else if (focusedFrameIdx > 0) {
+      get().focusFrame(focusedFrameIdx - 1);
+    }
+  },
+
+  toggleGuidedTour: () => {
+    const { isGuidedTour, layout } = get();
+    if (!layout || layout.frames.length === 0) return;
+    if (!isGuidedTour) {
+      set({
+        isGuidedTour: true,
+        focusedFrameIdx: get().focusedFrameIdx ?? 0,
+        chapterDrawerOpen: false,
+        letterModalOpen: false,
+      });
+    } else {
+      set({ isGuidedTour: false });
+    }
+  },
+
+  stopGuidedTour: () => set({ isGuidedTour: false }),
+  setLetterModalOpen: (v) => set({ letterModalOpen: v, focusedFrameIdx: v ? null : get().focusedFrameIdx, isGuidedTour: false }),
+  setChapterDrawerOpen: (v) => set({ chapterDrawerOpen: v }),
+  setHelpModalOpen: (v) => set({ helpModalOpen: v }),
+
+  setJoystickVector: (x, y) => set({ joystickVector: { x, y } }),
+  addLookDelta: (dx, dy) =>
+    set((s) => ({
+      pendingLookDelta: {
+        dx: s.pendingLookDelta.dx + dx,
+        dy: s.pendingLookDelta.dy + dy,
+      },
+    })),
+  consumeLookDelta: () => {
+    const d = get().pendingLookDelta;
+    if (d.dx !== 0 || d.dy !== 0) {
+      set({ pendingLookDelta: { dx: 0, dy: 0 } });
+    }
+    return d;
+  },
+
+  teleportTo: (position, lookAt) => {
+    set({
+      focusedFrameIdx: null,
+      isGuidedTour: false,
+      chapterDrawerOpen: false,
+      letterModalOpen: false,
+      teleportCommand: { position, lookAt, nonce: Date.now() },
+    });
+  },
+
+  teleportToChapter: (chapterId) => {
+    const { layout } = get();
+    if (!layout) return;
+    const arch = layout.archways.find((a) => a.chapter.id === chapterId);
+    if (!arch) {
+      get().teleportTo([0, 1.65, 2.4], [0, 1.65, -4]);
+      return;
+    }
+    const zSpot = arch.zCenter + 2.2;
+    get().teleportTo([0, 1.65, zSpot], [0, 1.65, arch.zCenter - 5]);
+  },
+
+  teleportToSanctuary: () => {
+    const { layout } = get();
+    if (!layout) return;
+    const targetZ = layout.corridorEndZ - 2.0;
+    get().teleportTo(
+      [1.85, 1.65, targetZ],
+      [-0.2, 1.65, layout.sanctuaryCenterZ - 1.5]
+    );
+  },
+
+  setPlayerTelemetry: (z) => {
+    const { layout } = get();
+    if (!layout) return;
+    let activeChap: string | null = layout.archways[0]?.chapter.id ?? null;
+    for (const arch of layout.archways) {
+      if (z <= arch.zCenter + 0.5) {
+        activeChap = arch.chapter.id;
+      }
+    }
+    set({ currentProgressZ: z, currentChapterId: activeChap });
+  },
+
+  setAudioPlaying: (v) => set({ audioPlaying: v }),
+  toggleAudioMuted: () => set((s) => ({ audioMuted: !s.audioMuted })),
+  setAudioVolume: (v) => set({ audioVolume: Math.max(0, Math.min(1, v)) }),
+
+  saveSettings: async (patch) => {
+    const repo = getMuseumRepository();
+    const updated = await repo.saveSettings(patch);
+    const prev = get().bundle;
+    if (prev) {
+      const nextBundle = { ...prev, settings: updated };
+      set({ bundle: nextBundle });
+    }
+  },
+
+  createChapter: async (input) => {
+    const repo = getMuseumRepository();
+    const created = await repo.createChapter(input);
+    const prev = get().bundle;
+    if (prev) {
+      const chapters = [...prev.chapters, created].sort((a, b) => a.sort_order - b.sort_order);
+      const nextBundle = { ...prev, chapters };
+      set({
+        bundle: nextBundle,
+        layout: generateMuseumLayout(chapters, nextBundle.memories),
+      });
+    }
+    return created;
+  },
+
+  updateChapter: async (id, patch) => {
+    const repo = getMuseumRepository();
+    const updated = await repo.updateChapter(id, patch);
+    const prev = get().bundle;
+    if (prev) {
+      const chapters = prev.chapters
+        .map((c) => (c.id === id ? updated : c))
+        .sort((a, b) => a.sort_order - b.sort_order);
+      const nextBundle = { ...prev, chapters };
+      set({
+        bundle: nextBundle,
+        layout: generateMuseumLayout(chapters, nextBundle.memories),
+      });
+    }
+  },
+
+  deleteChapter: async (id) => {
+    const repo = getMuseumRepository();
+    await repo.deleteChapter(id);
+    const prev = get().bundle;
+    if (prev) {
+      const chapters = prev.chapters.filter((c) => c.id !== id);
+      const memories = prev.memories.filter((m) => m.chapter_id !== id);
+      const nextBundle = { ...prev, chapters, memories };
+      set({
+        bundle: nextBundle,
+        layout: generateMuseumLayout(chapters, memories),
+      });
+    }
+  },
+
+  createMemory: async (input) => {
+    const repo = getMuseumRepository();
+    const created = await repo.createMemory(input);
+    const prev = get().bundle;
+    if (prev) {
+      const memories = [...prev.memories, created].sort((a, b) => a.sort_order - b.sort_order);
+      const nextBundle = { ...prev, memories };
+      set({
+        bundle: nextBundle,
+        layout: generateMuseumLayout(nextBundle.chapters, memories),
+      });
+    }
+    return created;
+  },
+
+  updateMemory: async (id, patch) => {
+    const repo = getMuseumRepository();
+    const updated = await repo.updateMemory(id, patch);
+    const prev = get().bundle;
+    if (prev) {
+      const memories = prev.memories
+        .map((m) => (m.id === id ? updated : m))
+        .sort((a, b) => a.sort_order - b.sort_order);
+      const nextBundle = { ...prev, memories };
+      set({
+        bundle: nextBundle,
+        layout: generateMuseumLayout(nextBundle.chapters, memories),
+      });
+    }
+  },
+
+  deleteMemory: async (id) => {
+    const repo = getMuseumRepository();
+    await repo.deleteMemory(id);
+    const prev = get().bundle;
+    if (prev) {
+      const memories = prev.memories.filter((m) => m.id !== id);
+      const nextBundle = { ...prev, memories };
+      set({
+        bundle: nextBundle,
+        layout: generateMuseumLayout(nextBundle.chapters, memories),
+        focusedFrameIdx: null,
+      });
+    }
+  },
+
+  submitGuestbook: async (authorName, message) => {
+    const repo = getMuseumRepository();
+    const entry = await repo.addGuestbookEntry(authorName, message);
+    const prev = get().bundle;
+    if (prev) {
+      set({ bundle: { ...prev, guestbook: [entry, ...prev.guestbook] } });
+    }
+    return entry;
+  },
+
+  deleteGuestbook: async (id) => {
+    const repo = getMuseumRepository();
+    await repo.deleteGuestbookEntry(id);
+    const prev = get().bundle;
+    if (prev) {
+      set({
+        bundle: {
+          ...prev,
+          guestbook: prev.guestbook.filter((g) => g.id !== id),
+        },
+      });
+    }
+  },
+
+  importFullBundle: async (bundle) => {
+    const repo = getMuseumRepository();
+    const saved = await repo.importBundle(bundle);
+    set({
+      bundle: saved,
+      layout: generateMuseumLayout(saved.chapters, saved.memories),
+    });
+  },
+
+  resetPlaceholder: async () => {
+    const repo = getMuseumRepository();
+    const seed = await repo.resetToPlaceholder();
+    set({
+      bundle: seed,
+      layout: generateMuseumLayout(seed.chapters, seed.memories),
+      focusedFrameIdx: null,
+    });
+  },
+}));

@@ -1,0 +1,25 @@
+# Dependencies & build
+node_modules/
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+.vercel
+
+# Environment secrets & templates
+.env
+.env.*
+
+# Local docs & one-off scripts (not needed for deployment)
+docs/
+scripts/
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
