@@ -435,14 +435,20 @@ export function MuseumArchitecture({
             </mesh>
           ))}
 
-          {/* Lampu gantung modern realistis tiap 2 bay di skylight */}
+          {/* Lampu gantung modern realistis tiap 2 bay dengan tiang gantung menempel ke atap skylight */}
           {bay.globalBayIndex % 2 === 0 && (
-            <NormalizedGltfModel
-              url="/models/ceiling_lamp/modern_ceiling_lamp_01_1k.gltf"
-              targetHeight={0.52}
-              align="top"
-              position={[0, WALL_HEIGHT + 0.34, bay.zCenter]}
-            />
+            <group>
+              <mesh position={[0, WALL_HEIGHT + 0.495, bay.zCenter]}>
+                <cylinderGeometry args={[0.012, 0.012, 0.32, 12]} />
+                <meshStandardMaterial color="#1f1c19" roughness={0.35} metalness={0.85} />
+              </mesh>
+              <NormalizedGltfModel
+                url="/models/ceiling_lamp/modern_ceiling_lamp_01_1k.gltf"
+                targetHeight={0.52}
+                align="top"
+                position={[0, WALL_HEIGHT + 0.34, bay.zCenter]}
+              />
+            </group>
           )}
 
           {/* Pulau tengah: Bangku kulit/kayu atau Planter tanaman */}

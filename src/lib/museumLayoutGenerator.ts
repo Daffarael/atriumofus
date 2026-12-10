@@ -248,7 +248,7 @@ export function generateMuseumLayout(
         if (!item.mem) continue;
         const { width, height } = computeFrameDimensions(item.mem.aspect_ratio);
         const isLeft = item.side === 'left';
-        const wallX = isLeft ? -CORRIDOR_HALF_WIDTH + 0.04 : CORRIDOR_HALF_WIDTH - 0.04;
+        const wallX = isLeft ? -CORRIDOR_HALF_WIDTH : CORRIDOR_HALF_WIDTH;
         const rotY = isLeft ? Math.PI / 2 : -Math.PI / 2;
 
         // Plakat berada di sebelah kanan bingkai dilihat dari arah hadap pengamat
