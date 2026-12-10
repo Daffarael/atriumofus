@@ -218,23 +218,19 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
     <>
       {audioUrl && <audio ref={audioRef} src={audioUrl} loop preload="metadata" />}
 
-      {/* SATU-SATUNYA TOMBOL MENU & PETUNJUK (KANAN ATAS) */}
+      {/* SATU-SATUNYA TOMBOL MENU HAMBURGER (KANAN ATAS) */}
       <div className="pointer-events-none fixed right-3 top-3 sm:right-4 sm:top-4 z-30">
         <button
           type="button"
           onClick={() => setHelpModalOpen(!helpModalOpen)}
-          className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[#c59b62]/40 bg-[#171310]/85 px-3.5 py-2 text-xs font-medium text-[#f5ecde] shadow-lg backdrop-blur-md hover:border-[#d9b276] hover:bg-[#1f1914] transition"
+          aria-label="Menu dan Petunjuk"
+          title="Menu & Petunjuk (Tab)"
+          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-[#c59b62]/40 bg-[#171310]/85 text-[#e8c78d] shadow-lg backdrop-blur-md hover:border-[#d9b276] hover:bg-[#1f1914] transition"
         >
-          <span
-            className={`size-2 rounded-full ${
-              partnerOnline ? 'bg-emerald-400 animate-pulse' : 'bg-[#c59b62]'
-            }`}
-          />
-          <Menu className="size-3.5 text-[#d7ac6c]" />
-          <span>Menu &amp; Petunjuk</span>
-          <span className="hidden sm:inline rounded bg-[#c59b62]/15 px-1.5 py-0.5 text-[10px] font-mono-plaque text-[#d8b47c]">
-            Tab
-          </span>
+          <Menu className="size-5" />
+          {partnerOnline && (
+            <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-400 animate-pulse" />
+          )}
         </button>
       </div>
 
