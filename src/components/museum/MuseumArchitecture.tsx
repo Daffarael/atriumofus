@@ -46,7 +46,7 @@ export function MuseumArchitecture({
       roughnessMap: '/textures/floor/roughness.jpg',
       aoMap: '/textures/floor/ao.jpg',
     },
-    [6.5, Math.max(6, Math.round(totalLen / 2.2))]
+    [9.5, Math.max(9, Math.round(totalLen / 1.4))]
   );
 
   const wallTex = useTiledPbrSet(
@@ -56,7 +56,7 @@ export function MuseumArchitecture({
       roughnessMap: '/textures/wall/roughness.jpg',
       aoMap: '/textures/wall/ao.jpg',
     },
-    [Math.max(3, Math.round(corridorLen / 4)), 1.5]
+    [Math.max(8, Math.round(corridorLen / 1.4)), 2.5]
   );
 
   const limestoneTex = useTiledPbrSet(
@@ -108,19 +108,19 @@ export function MuseumArchitecture({
           <MeshReflectorMaterial
             map={floorTex.map}
             normalMap={floorTex.normalMap}
-            normalScale={new THREE.Vector2(0.35, 0.35)}
+            normalScale={new THREE.Vector2(0.45, 0.45)}
             roughnessMap={floorTex.roughnessMap}
             color="#f2eadf"
-            blur={[96, 32]}
-            resolution={384}
-            mixBlur={0.92}
-            mixStrength={1.15}
-            roughness={0.56}
+            blur={[128, 48]}
+            resolution={512}
+            mixBlur={0.9}
+            mixStrength={1.2}
+            roughness={0.52}
             depthScale={0.4}
             minDepthThreshold={0.4}
             maxDepthThreshold={1.4}
             metalness={0.08}
-            mirror={0.28}
+            mirror={0.3}
           />
         ) : (
           <meshStandardMaterial
@@ -156,8 +156,8 @@ export function MuseumArchitecture({
         <boxGeometry args={[WALL_THICKNESS, WALL_HEIGHT, corridorLen]} />
         <meshStandardMaterial
           {...wallTex}
-          normalScale={new THREE.Vector2(0.55, 0.55)}
-          aoMapIntensity={0.65}
+          normalScale={new THREE.Vector2(0.75, 0.75)}
+          aoMapIntensity={0.72}
           color="#f5ede3"
           roughness={0.86}
           metalness={0.02}
@@ -172,8 +172,8 @@ export function MuseumArchitecture({
         <boxGeometry args={[WALL_THICKNESS, WALL_HEIGHT, corridorLen]} />
         <meshStandardMaterial
           {...wallTex}
-          normalScale={new THREE.Vector2(0.55, 0.55)}
-          aoMapIntensity={0.65}
+          normalScale={new THREE.Vector2(0.75, 0.75)}
+          aoMapIntensity={0.72}
           color="#f5ede3"
           roughness={0.86}
           metalness={0.02}
@@ -186,20 +186,40 @@ export function MuseumArchitecture({
         receiveShadow
       >
         <boxGeometry args={[CORRIDOR_HALF_WIDTH * 2 + WALL_THICKNESS * 2, WALL_HEIGHT, WALL_THICKNESS]} />
-        <meshStandardMaterial {...wallTex} color="#eee3d5" roughness={0.88} />
+        <meshStandardMaterial
+          {...wallTex}
+          normalScale={new THREE.Vector2(0.7, 0.7)}
+          color="#eee3d5"
+          roughness={0.88}
+        />
       </mesh>
 
-      {/* Plint / Skirting Kayu Kenari Kiri & Kanan */}
+      {/* Plint / Skirting Kayu Kenari, Chair-Rail Dado & Track Rail Kiri & Kanan */}
       {[-1, 1].map((dir) => (
         <group key={`trim-${dir}`}>
-          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.015), 0.07, corridorMidZ]} receiveShadow>
-            <boxGeometry args={[0.03, 0.14, corridorLen]} />
-            <meshStandardMaterial {...woodTex} color="#4d3726" roughness={0.5} />
+          {/* Skirting Board Kayu Bawah */}
+          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.015), 0.075, corridorMidZ]} receiveShadow>
+            <boxGeometry args={[0.035, 0.15, corridorLen]} />
+            <meshStandardMaterial {...woodTex} color="#4d3726" roughness={0.48} />
           </mesh>
-          {/* Crown Molding Atas */}
-          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.03), WALL_HEIGHT - 0.08, corridorMidZ]}>
-            <boxGeometry args={[0.08, 0.14, corridorLen]} />
-            <meshStandardMaterial color="#e8ded0" roughness={0.75} />
+          {/* List Molding Batu Dado / Chair-Rail (y = 0.78m) */}
+          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.018), 0.78, corridorMidZ]} castShadow receiveShadow>
+            <boxGeometry args={[0.042, 0.055, corridorLen]} />
+            <meshStandardMaterial {...limestoneTex} color="#e5d9c6" roughness={0.76} />
+          </mesh>
+          {/* List Molding Tipis Atas Bawah Panel (y = 0.22m) */}
+          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.012), 0.22, corridorMidZ]} receiveShadow>
+            <boxGeometry args={[0.024, 0.025, corridorLen]} />
+            <meshStandardMaterial {...limestoneTex} color="#e5d9c6" roughness={0.78} />
+          </mesh>
+          {/* Crown Molding Atas Bertingkat */}
+          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.035), WALL_HEIGHT - 0.06, corridorMidZ]}>
+            <boxGeometry args={[0.09, 0.12, corridorLen]} />
+            <meshStandardMaterial color="#e8ded0" roughness={0.74} />
+          </mesh>
+          <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.018), WALL_HEIGHT - 0.15, corridorMidZ]}>
+            <boxGeometry args={[0.04, 0.05, corridorLen]} />
+            <meshStandardMaterial color="#dfd4c4" roughness={0.78} />
           </mesh>
           {/* Track Rail Aluminium Hitam untuk Lampu Galeri */}
           <mesh position={[dir * (CORRIDOR_HALF_WIDTH - 0.85), WALL_HEIGHT - 0.14, corridorMidZ]}>
@@ -422,17 +442,26 @@ export function MuseumArchitecture({
       {/* ================================================================= */}
       {layout.bays.map((bay) => (
         <group key={bay.id}>
-          {/* Pilar pemisah antar bay di dinding kiri & kanan */}
+          {/* Pilar pemisah antar bay + list panel dinding bawah */}
           {[-1, 1].map((dir) => (
-            <mesh
-              key={`pilaster-${bay.id}-${dir}`}
-              position={[dir * (CORRIDOR_HALF_WIDTH - 0.08), WALL_HEIGHT * 0.5, bay.zEnd]}
-              castShadow
-              receiveShadow
-            >
-              <boxGeometry args={[0.2, WALL_HEIGHT, 0.34]} />
-              <meshStandardMaterial {...limestoneTex} color="#e7ddce" roughness={0.82} />
-            </mesh>
+            <group key={`pilaster-${bay.id}-${dir}`}>
+              <mesh
+                position={[dir * (CORRIDOR_HALF_WIDTH - 0.08), WALL_HEIGHT * 0.5, bay.zEnd]}
+                castShadow
+                receiveShadow
+              >
+                <boxGeometry args={[0.2, WALL_HEIGHT, 0.34]} />
+                <meshStandardMaterial {...limestoneTex} color="#e7ddce" roughness={0.82} />
+              </mesh>
+              {/* Panel wainscot bawah antar pilar */}
+              <mesh
+                position={[dir * (CORRIDOR_HALF_WIDTH - 0.012), 0.5, bay.zCenter]}
+                receiveShadow
+              >
+                <boxGeometry args={[0.022, 0.44, 3.6]} />
+                <meshStandardMaterial {...wallTex} color="#ebe0d2" roughness={0.84} />
+              </mesh>
+            </group>
           ))}
 
           {/* Lampu gantung modern realistis tiap 2 bay dengan tiang gantung menempel ke atap skylight */}
@@ -465,11 +494,40 @@ export function MuseumArchitecture({
       ))}
 
       {/* ================================================================= */}
-      {/* 7. BINGKAI FOTO & PLAKAT DESKRIPSI DINAMIS                        */}
+      {/* 7. LAMPU TRACK SPOTLIGHT DI PLAFON + BINGKAI FOTO & PLAKAT        */}
       {/* ================================================================= */}
-      {layout.frames.map((placed, idx) => (
-        <ExhibitFrame key={placed.memory.id} placed={placed} index={idx} />
-      ))}
+      {layout.frames.map((placed, idx) => {
+        const isLeft = placed.side === 'left';
+        const railX = isLeft ? -CORRIDOR_HALF_WIDTH + 0.85 : CORRIDOR_HALF_WIDTH - 0.85;
+        return (
+          <group key={placed.memory.id}>
+            {placed.side !== 'finale' && (
+              <group position={[railX, WALL_HEIGHT - 0.16, placed.position[2]]}>
+                {/* Tangkai ke rel hitam plafon */}
+                <mesh position={[0, -0.05, 0]}>
+                  <cylinderGeometry args={[0.012, 0.012, 0.1, 12]} />
+                  <meshStandardMaterial color="#1f1c19" roughness={0.35} metalness={0.85} />
+                </mesh>
+                {/* Kepala lampu spotlight terarah turun ke bingkai dinding */}
+                <group position={[0, -0.11, 0]} rotation={[0, 0, isLeft ? 0.95 : -0.95]}>
+                  <mesh rotation={[0, 0, Math.PI / 2]}>
+                    <cylinderGeometry args={[0.044, 0.036, 0.16, 18]} />
+                    <meshStandardMaterial color="#1f1c19" roughness={0.32} metalness={0.86} />
+                  </mesh>
+                  <mesh
+                    position={[isLeft ? -0.078 : 0.078, 0, 0]}
+                    rotation={[0, isLeft ? -Math.PI / 2 : Math.PI / 2, 0]}
+                  >
+                    <circleGeometry args={[0.038, 16]} />
+                    <meshBasicMaterial color="#ffe7bf" />
+                  </mesh>
+                </group>
+              </group>
+            )}
+            <ExhibitFrame placed={placed} index={idx} />
+          </group>
+        );
+      })}
 
       {/* Partikel Debu Keemasan Halus di sepanjang koridor senja */}
       <GoldenDustMotes zMin={layout.sanctuaryZEnd + 2} zMax={layout.foyerZStart - 1} />

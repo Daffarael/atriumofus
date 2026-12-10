@@ -63,20 +63,39 @@ export function useWallWashHaloTexture(): THREE.CanvasTexture {
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Skalakan konteks agar gradien radial membentuk sorotan elips lembut tanpa garis tepi terpotong
-    ctx.save();
-    ctx.translate(256, 360);
-    ctx.scale(1, 1.42);
-    const grad = ctx.createRadialGradient(0, -55, 8, 0, 0, 240);
-    grad.addColorStop(0, 'rgba(255, 228, 178, 0.36)');
-    grad.addColorStop(0.25, 'rgba(255, 214, 152, 0.2)');
-    grad.addColorStop(0.55, 'rgba(255, 196, 130, 0.07)');
-    grad.addColorStop(0.82, 'rgba(255, 190, 120, 0.015)');
-    grad.addColorStop(1, 'rgba(255, 190, 120, 0)');
+    // Sorotan lampu galeri yang menyebar ke BAWAH dari kap lampu (bukan ke atas plafon)
+    const verticalGrad = ctx.createLinearGradient(0, 18, 0, 720);
+    verticalGrad.addColorStop(0, 'rgba(255, 226, 178, 0)');
+    verticalGrad.addColorStop(0.05, 'rgba(255, 232, 188, 0.42)');
+    verticalGrad.addColorStop(0.22, 'rgba(255, 220, 165, 0.24)');
+    verticalGrad.addColorStop(0.58, 'rgba(255, 206, 144, 0.08)');
+    verticalGrad.addColorStop(1, 'rgba(255, 200, 136, 0)');
 
-    ctx.fillStyle = grad;
+    // Bentuk kerucut melebar ke bawah
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(0, 0, 240, 0, Math.PI * 2);
+    ctx.moveTo(196, 22);
+    ctx.lineTo(316, 22);
+    ctx.quadraticCurveTo(465, 340, 496, 730);
+    ctx.lineTo(16, 730);
+    ctx.quadraticCurveTo(47, 340, 196, 22);
+    ctx.closePath();
+    ctx.fillStyle = verticalGrad;
+    ctx.filter = 'blur(26px)';
+    ctx.fill();
+    ctx.restore();
+
+    // Titik hangat fokus tepat di bawah kap lampu
+    ctx.save();
+    ctx.translate(256, 105);
+    ctx.scale(1.15, 0.68);
+    const topSpot = ctx.createRadialGradient(0, 0, 4, 0, 0, 135);
+    topSpot.addColorStop(0, 'rgba(255, 238, 200, 0.34)');
+    topSpot.addColorStop(0.45, 'rgba(255, 222, 168, 0.14)');
+    topSpot.addColorStop(1, 'rgba(255, 212, 152, 0)');
+    ctx.fillStyle = topSpot;
+    ctx.beginPath();
+    ctx.arc(0, 0, 135, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 

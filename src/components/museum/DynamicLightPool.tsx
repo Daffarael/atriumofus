@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { PlacedFrame } from '../../types/museum';
 
-const POOL_SIZE = 2;
+const POOL_SIZE = 4;
 
 /**
  * Dynamic Light Pool: mengelola maksimal 4 lampu SpotLight fisik Three.js nyata
@@ -25,7 +25,7 @@ export function DynamicLightPool({ frames }: { frames: PlacedFrame[] }) {
     const pool: Array<{ light: THREE.SpotLight; target: THREE.Object3D }> = [];
     for (let i = 0; i < POOL_SIZE; i++) {
       const target = new THREE.Object3D();
-      const light = new THREE.SpotLight('#ffdcb3', 0, 10.5, Math.PI / 3.6, 1.0, 1.35);
+      const light = new THREE.SpotLight('#ffe2be', 0, 12, Math.PI / 4.2, 0.85, 1.45);
       light.castShadow = false;
       scene.add(target);
       scene.add(light);

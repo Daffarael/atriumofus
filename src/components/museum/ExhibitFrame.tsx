@@ -109,20 +109,23 @@ export function ExhibitFrame({
     focusFrame(index);
   };
 
-  const frameColor = hovered || isFocused ? '#6a4d35' : '#523a27';
+  const frameColor = hovered || isFocused ? '#6a4d35' : '#4a3321';
   const indexLabel = `NO. ${String(placed.globalIndex).padStart(2, '0')}${
     placed.memory.memory_date ? `  •  ${placed.memory.memory_date}` : ''
   }`;
+  const coneWidth = outerW * 2.15;
+  const coneHeight = outerH + 0.65;
+  const coneCenterY = lightY - coneHeight * 0.5 + 0.02;
 
   return (
     <group position={placed.position} rotation={[0, placed.rotationY, 0]}>
-      {/* Wall-Wash Halo lembut menempel di dinding */}
-      <mesh position={[0, 0.34, 0.002]}>
-        <planeGeometry args={[outerW * 2.5, outerH * 2.8]} />
+      {/* Sorotan Cahaya Lampu Galeri yang Memancar ke BAWAH (dari kap lampu ke bingkai) */}
+      <mesh position={[0, coneCenterY, 0.002]}>
+        <planeGeometry args={[coneWidth, coneHeight]} />
         <meshBasicMaterial
           map={wallWashTex}
           transparent
-          opacity={hovered || isFocused ? 0.88 : 0.7}
+          opacity={hovered || isFocused ? 0.92 : 0.78}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
@@ -188,7 +191,7 @@ export function ExhibitFrame({
           <meshStandardMaterial color="#f2ece1" roughness={0.92} metalness={0.0} />
         </mesh>
 
-        {/* Foto Resolusi Tinggi */}
+        {/* Foto Resolusi Tinggi (kontras tajam & tidak silau) */}
         <mesh position={[0, 0, recessZ + 0.0085]}>
           <planeGeometry args={[w, h]} />
           {photoTexture ? (
@@ -196,9 +199,9 @@ export function ExhibitFrame({
               key={`photo-${photoTexture.uuid}`}
               map={photoTexture}
               color="#ffffff"
-              roughness={0.5}
-              metalness={0.02}
-              envMapIntensity={0.22}
+              roughness={0.44}
+              metalness={0.01}
+              envMapIntensity={0.08}
             />
           ) : (
             <meshStandardMaterial key="photo-loading" color="#2c241e" roughness={0.85} />
@@ -211,10 +214,10 @@ export function ExhibitFrame({
           <meshStandardMaterial
             color="#ffffff"
             transparent
-            opacity={0.04}
-            roughness={0.1}
+            opacity={0.028}
+            roughness={0.08}
             metalness={0.1}
-            envMapIntensity={0.42}
+            envMapIntensity={0.28}
             depthWrite={false}
           />
         </mesh>

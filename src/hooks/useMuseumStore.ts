@@ -285,7 +285,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   handLeadTimestamp: 0,
   watchTogetherBy: null,
 
-  quality: 'balanced',
+  quality: 'high',
   controlMode: 'drag', // Default ramah semua pengguna (kursor terlihat + klik & geser)
   focusedFrameIdx: null,
   isGuidedTour: false,

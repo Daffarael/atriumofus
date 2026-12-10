@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
+import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 import { AvatarPresenceLayer } from './AvatarPresenceLayer';
 import { DynamicLightPool } from './DynamicLightPool';
@@ -32,11 +34,11 @@ export function MuseumCanvas() {
           position: layout.spawnPosition,
         }}
         gl={{
-          antialias: true, // Hardware MSAA + ACES Filmic native: jauh lebih mulus & tajam di GPU laptop
+          antialias: quality !== 'high',
           powerPreference: 'high-performance',
           stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.03,
+          toneMappingExposure: 1.0,
         }}
       >
         <Suspense fallback={null}>
@@ -54,14 +56,27 @@ export function MuseumCanvas() {
           <DynamicLightPool frames={layout.frames} />
           <AvatarPresenceLayer />
           <PlayerRig layout={layout} />
+
+          {quality === 'high' && (
+            <EffectComposer multisampling={4}>
+              <N8AO
+                halfRes
+                aoRadius={0.7}
+                intensity={1.35}
+                distanceFalloff={0.85}
+                quality="medium"
+              />
+              <Bloom mipmapBlur luminanceThreshold={1.12} intensity={0.22} />
+              <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+            </EffectComposer>
+          )}
         </Suspense>
       </Canvas>
-      {/* Vignette sinematik ringan berbasis CSS (nol beban GPU 3D) */}
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 64%, rgba(12,8,5,0.34) 100%)',
+            'radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 68%, rgba(12,8,5,0.28) 100%)',
         }}
       />
     </div>

@@ -269,8 +269,8 @@ export function generateMuseumLayout(
           frameHeight: height,
           plaquePosition: [wallX + (isLeft ? 0.015 : -0.015), FRAME_CENTER_Y - 0.16, plaqueZ],
           spotlightPos: [
-            isLeft ? wallX + 0.9 : wallX - 0.9,
-            WALL_HEIGHT - 0.35,
+            isLeft ? -CORRIDOR_HALF_WIDTH + 0.85 : CORRIDOR_HALF_WIDTH - 0.85,
+            WALL_HEIGHT - 0.28,
             zCenter,
           ],
           focusCameraPos: [focusX, 1.65, zCenter],
