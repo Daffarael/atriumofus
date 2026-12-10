@@ -154,7 +154,14 @@ export function MuseumArchitecture({
         receiveShadow
       >
         <boxGeometry args={[WALL_THICKNESS, WALL_HEIGHT, corridorLen]} />
-        <meshStandardMaterial {...wallTex} color="#f5ede3" roughness={0.86} metalness={0.02} />
+        <meshStandardMaterial
+          {...wallTex}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
+          aoMapIntensity={0.65}
+          color="#f5ede3"
+          roughness={0.86}
+          metalness={0.02}
+        />
       </mesh>
       {/* Dinding Kanan */}
       <mesh
@@ -163,7 +170,14 @@ export function MuseumArchitecture({
         receiveShadow
       >
         <boxGeometry args={[WALL_THICKNESS, WALL_HEIGHT, corridorLen]} />
-        <meshStandardMaterial {...wallTex} color="#f5ede3" roughness={0.86} metalness={0.02} />
+        <meshStandardMaterial
+          {...wallTex}
+          normalScale={new THREE.Vector2(0.55, 0.55)}
+          aoMapIntensity={0.65}
+          color="#f5ede3"
+          roughness={0.86}
+          metalness={0.02}
+        />
       </mesh>
 
       {/* Dinding Belakang Foyer */}

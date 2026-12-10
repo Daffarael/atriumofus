@@ -25,7 +25,7 @@ function useMemoryTexture(url: string): THREE.Texture | null {
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin('anonymous');
 
-    const optimizedUrl = optimizeMediaUrl(url, 1600);
+    const optimizedUrl = optimizeMediaUrl(url, 2400);
     loader.load(
       optimizedUrl,
       (tex) => {
@@ -34,7 +34,7 @@ function useMemoryTexture(url: string): THREE.Texture | null {
           return;
         }
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+        tex.anisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
         tex.minFilter = THREE.LinearMipmapLinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.needsUpdate = true;
@@ -84,14 +84,16 @@ export function ExhibitFrame({
   const isFocused = focusedFrameIdx === index;
   const { frameWidth: w, frameHeight: h } = placed;
 
-  // Dimensi bingkai berlapis realistis
+  // Dimensi bingkai berlapis realistis dengan cekungan 3D nyata
   const matBorder = 0.085;
-  const frameBorder = 0.055;
-  const outerW = w + (matBorder + frameBorder) * 2;
-  const outerH = h + (matBorder + frameBorder) * 2;
-  const frameDepth = 0.052;
+  const frameBorder = 0.058;
+  const innerW = w + matBorder * 2;
+  const innerH = h + matBorder * 2;
+  const outerW = innerW + frameBorder * 2;
+  const outerH = innerH + frameBorder * 2;
+  const frameDepth = 0.058;
+  const recessZ = 0.022;
 
-  const isLeft = placed.side === 'left';
   const isFinale = placed.side === 'finale';
   // Plakat di samping kanan foto (berdasarkan arah pandang)
   const plaqueLocalX = isFinale ? w * 0.5 + 0.55 : outerW * 0.5 + 0.38;
@@ -106,15 +108,17 @@ export function ExhibitFrame({
     focusFrame(index);
   };
 
+  const frameColor = hovered || isFocused ? '#6a4d35' : '#523a27';
+
   return (
     <group position={placed.position} rotation={[0, placed.rotationY, 0]}>
-      {/* Wall-Wash Halo lembut di dinding (projected light cone tanpa membebani GPU) */}
-      <mesh position={[0, 0.42, 0.004]}>
-        <planeGeometry args={[outerW * 2.15, outerH * 2.5]} />
+      {/* Wall-Wash Halo lembut di dinding (gradien halus tanpa garis tepi) */}
+      <mesh position={[0, 0.36, 0.004]}>
+        <planeGeometry args={[outerW * 2.5, outerH * 2.8]} />
         <meshBasicMaterial
           map={wallWashTex}
           transparent
-          opacity={hovered || isFocused ? 0.92 : 0.72}
+          opacity={hovered || isFocused ? 0.9 : 0.72}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />
@@ -122,7 +126,7 @@ export function ExhibitFrame({
 
       {/* Bayangan kontak lembut di belakang bingkai pada dinding */}
       <mesh position={[0, -0.02, 0.008]}>
-        <planeGeometry args={[outerW + 0.16, outerH + 0.16]} />
+        <planeGeometry args={[outerW + 0.2, outerH + 0.2]} />
         <meshBasicMaterial
           map={shadowTex}
           transparent
@@ -144,79 +148,97 @@ export function ExhibitFrame({
           document.body.style.cursor = 'auto';
         }}
       >
-        {/* Kotak luar kayu walnut bertekstur PBR */}
-        <mesh position={[0, 0, frameDepth * 0.5]} castShadow receiveShadow>
-          <boxGeometry args={[outerW, outerH, frameDepth]} />
-          <meshStandardMaterial
-            {...woodTex}
-            color={hovered || isFocused ? '#6a4d35' : '#533b28'}
-            roughness={0.48}
-            metalness={0.08}
-          />
+        {/* Papan belakang bingkai */}
+        <mesh position={[0, 0, 0.008]} castShadow receiveShadow>
+          <boxGeometry args={[outerW - 0.02, outerH - 0.02, 0.016]} />
+          <meshStandardMaterial color="#2a1f16" roughness={0.75} />
         </mesh>
 
-        {/* List dalam aksen brushed brass tipis */}
-        <mesh position={[0, 0, frameDepth + 0.002]}>
-          <boxGeometry args={[w + matBorder * 2 + 0.018, h + matBorder * 2 + 0.018, 0.006]} />
-          <meshStandardMaterial
-            color="#b89358"
-            roughness={0.32}
-            metalness={0.86}
-          />
+        {/* 4 Bilah Bingkai Kayu Walnut 3D (membentuk rongga/kedalaman nyata di sekeliling matboard) */}
+        {/* Atas */}
+        <mesh position={[0, (innerH + frameBorder) * 0.5, frameDepth * 0.5]} castShadow receiveShadow>
+          <boxGeometry args={[outerW, frameBorder, frameDepth]} />
+          <meshStandardMaterial {...woodTex} color={frameColor} roughness={0.44} metalness={0.08} />
+        </mesh>
+        {/* Bawah */}
+        <mesh position={[0, -(innerH + frameBorder) * 0.5, frameDepth * 0.5]} castShadow receiveShadow>
+          <boxGeometry args={[outerW, frameBorder, frameDepth]} />
+          <meshStandardMaterial {...woodTex} color={frameColor} roughness={0.44} metalness={0.08} />
+        </mesh>
+        {/* Kiri */}
+        <mesh position={[-(innerW + frameBorder) * 0.5, 0, frameDepth * 0.5]} castShadow receiveShadow>
+          <boxGeometry args={[frameBorder, innerH, frameDepth]} />
+          <meshStandardMaterial {...woodTex} color={frameColor} roughness={0.44} metalness={0.08} />
+        </mesh>
+        {/* Kanan */}
+        <mesh position={[(innerW + frameBorder) * 0.5, 0, frameDepth * 0.5]} castShadow receiveShadow>
+          <boxGeometry args={[frameBorder, innerH, frameDepth]} />
+          <meshStandardMaterial {...woodTex} color={frameColor} roughness={0.44} metalness={0.08} />
         </mesh>
 
-        {/* Passe-partout / Matboard linen krem museum */}
-        <mesh position={[0, 0, frameDepth + 0.005]} receiveShadow>
-          <boxGeometry args={[w + matBorder * 2, h + matBorder * 2, 0.004]} />
+        {/* List dalam aksen brushed brass tipis (di dalam cekungan) */}
+        <mesh position={[0, 0, recessZ - 0.001]}>
+          <boxGeometry args={[innerW, innerH, 0.01]} />
+          <meshStandardMaterial color="#b89358" roughness={0.28} metalness={0.88} />
+        </mesh>
+
+        {/* Passe-partout / Matboard linen krem museum di dalam cekungan */}
+        <mesh position={[0, 0, recessZ + 0.004]} receiveShadow>
+          <boxGeometry args={[innerW - 0.014, innerH - 0.014, 0.006]} />
           <meshStandardMaterial color="#f2ece1" roughness={0.92} metalness={0.0} />
         </mesh>
 
         {/* Foto Kenangan Resolusi Tinggi */}
-        <mesh position={[0, 0, frameDepth + 0.009]}>
+        <mesh position={[0, 0, recessZ + 0.0085]}>
           <planeGeometry args={[w, h]} />
           {photoTexture ? (
             <meshStandardMaterial
               key={`photo-${photoTexture.uuid}`}
               map={photoTexture}
               color="#ffffff"
-              roughness={0.54}
+              roughness={0.5}
               metalness={0.02}
-              envMapIntensity={0.2}
+              envMapIntensity={0.22}
             />
           ) : (
             <meshStandardMaterial key="photo-loading" color="#2c241e" roughness={0.85} />
           )}
         </mesh>
 
-        {/* Kaca pelindung fisik anti-silau ringan GPU */}
-        <mesh position={[0, 0, frameDepth + 0.016]}>
-          <planeGeometry args={[w + matBorder * 1.9, h + matBorder * 1.9]} />
+        {/* Kaca pelindung fisik anti-silau */}
+        <mesh position={[0, 0, recessZ + 0.016]}>
+          <planeGeometry args={[innerW - 0.016, innerH - 0.016]} />
           <meshStandardMaterial
             color="#ffffff"
             transparent
-            opacity={0.035}
-            roughness={0.14}
-            metalness={0.08}
-            envMapIntensity={0.35}
+            opacity={0.04}
+            roughness={0.1}
+            metalness={0.1}
+            envMapIntensity={0.42}
             depthWrite={false}
           />
         </mesh>
 
-        {/* Kap Lampu Sorot Kuningan / Hitam di atas bingkai (Gallery Picture Light) */}
-        <group position={[0, outerH * 0.5 + 0.22, 0.22]}>
+        {/* Kap Lampu Sorot Kuningan di atas bingkai (Gallery Picture Light) */}
+        <group position={[0, outerH * 0.5 + 0.2, 0.24]}>
+          {/* Plat dudukan dinding kuningan */}
+          <mesh position={[0, -0.02, -0.23]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.036, 0.036, 0.018, 20]} />
+            <meshStandardMaterial color="#b89358" roughness={0.3} metalness={0.88} />
+          </mesh>
           {/* Tangkai ke dinding */}
-          <mesh position={[0, 0, -0.11]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-            <cylinderGeometry args={[0.012, 0.012, 0.22, 12]} />
-            <meshStandardMaterial color="#201c18" roughness={0.35} metalness={0.85} />
+          <mesh position={[0, -0.01, -0.12]} rotation={[Math.PI / 2 + 0.08, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.01, 0.01, 0.23, 14]} />
+            <meshStandardMaterial color="#201c18" roughness={0.32} metalness={0.86} />
           </mesh>
           {/* Kepala lampu sorot */}
           <mesh rotation={[0.45, 0, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.026, 0.026, 0.42, 16]} />
-            <meshStandardMaterial color="#b89358" roughness={0.3} metalness={0.88} />
+            <cylinderGeometry args={[0.024, 0.024, 0.44, 20]} />
+            <meshStandardMaterial color="#b89358" roughness={0.28} metalness={0.9} />
           </mesh>
           {/* Pendaran filamen lampu hangat */}
-          <mesh position={[0, -0.018, 0.01]} rotation={[0.45, 0, 0]}>
-            <planeGeometry args={[0.36, 0.022]} />
+          <mesh position={[0, -0.017, 0.01]} rotation={[0.45, 0, 0]}>
+            <planeGeometry args={[0.38, 0.022]} />
             <meshBasicMaterial color="#ffe4b5" />
           </mesh>
         </group>

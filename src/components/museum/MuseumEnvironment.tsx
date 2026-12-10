@@ -57,15 +57,16 @@ export function MuseumEnvironment() {
         intensity={2.75}
         color="#ffbe7b"
         castShadow
-        shadow-mapSize-width={quality === 'high' ? 1536 : 1024}
-        shadow-mapSize-height={quality === 'high' ? 1536 : 1024}
+        shadow-mapSize-width={quality === 'high' ? 2048 : 1536}
+        shadow-mapSize-height={quality === 'high' ? 2048 : 1536}
+        shadow-radius={3}
         shadow-camera-near={5}
-        shadow-camera-far={60}
-        shadow-camera-left={-13}
-        shadow-camera-right={13}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-16}
-        shadow-bias={-0.0003}
+        shadow-camera-far={55}
+        shadow-camera-left={-10}
+        shadow-camera-right={10}
+        shadow-camera-top={12}
+        shadow-camera-bottom={-12}
+        shadow-bias={-0.00025}
         shadow-normalBias={0.02}
       />
 

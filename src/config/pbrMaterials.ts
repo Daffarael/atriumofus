@@ -19,7 +19,7 @@ export function useTiledPbrSet(
   repeat: [number, number] = [1, 1]
 ) {
   const { gl } = useThree();
-  const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
 
   const textures = useTexture({
     map: paths.map,
@@ -57,23 +57,28 @@ export function useTiledPbrSet(
 export function useWallWashHaloTexture(): THREE.CanvasTexture {
   return useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 384;
+    canvas.width = 512;
+    canvas.height = 768;
     const ctx = canvas.getContext('2d')!;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Bentuk kerucut sorotan hangat dari lampu galeri atas turun membasuh bingkai
-    const grad = ctx.createRadialGradient(128, 86, 6, 128, 175, 195);
-    grad.addColorStop(0, 'rgba(255, 224, 170, 0.52)');
-    grad.addColorStop(0.28, 'rgba(255, 212, 148, 0.28)');
-    grad.addColorStop(0.65, 'rgba(255, 196, 128, 0.08)');
-    grad.addColorStop(1, 'rgba(255, 196, 128, 0.0)');
+    // Skalakan konteks agar gradien radial membentuk sorotan elips lembut tanpa garis tepi terpotong
+    ctx.save();
+    ctx.translate(256, 360);
+    ctx.scale(1, 1.42);
+    const grad = ctx.createRadialGradient(0, -55, 8, 0, 0, 240);
+    grad.addColorStop(0, 'rgba(255, 228, 178, 0.36)');
+    grad.addColorStop(0.25, 'rgba(255, 214, 152, 0.2)');
+    grad.addColorStop(0.55, 'rgba(255, 196, 130, 0.07)');
+    grad.addColorStop(0.82, 'rgba(255, 190, 120, 0.015)');
+    grad.addColorStop(1, 'rgba(255, 190, 120, 0)');
 
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.ellipse(128, 185, 118, 180, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, 240, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;

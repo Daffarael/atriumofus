@@ -24,7 +24,7 @@ export function MuseumCanvas() {
     <div className="relative w-full h-full select-none touch-none">
       <Canvas
         shadows
-        dpr={quality === 'high' ? [1, 1.3] : [1, 1.1]}
+        dpr={quality === 'high' ? [1, 2] : [1, 1.5]}
         camera={{
           fov: 56,
           near: 0.1,
