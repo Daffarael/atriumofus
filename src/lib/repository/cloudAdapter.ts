@@ -168,15 +168,31 @@ export class CloudMuseumRepository implements MuseumRepository {
     if (!isCloudinaryConfigured()) {
       throw new Error('Konfigurasi Cloudinary (VITE_CLOUDINARY_CLOUD_NAME & PRESET) belum diisi di .env');
     }
+    const cloudName = ENV_CONFIG.cloudinaryCloudName!.trim();
+    const uploadPreset = ENV_CONFIG.cloudinaryUploadPreset!.trim();
+
+    let fileBlob: Blob = file;
+    try {
+      const buf = await file.arrayBuffer();
+      fileBlob = new Blob([buf], { type: file.type || 'image/jpeg' });
+    } catch {
+      throw new Error('File foto gagal dibaca dari perangkat (jika dari OneDrive, unduh dulu ke laptop).');
+    }
+
     const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', ENV_CONFIG.cloudinaryUploadPreset!);
+    formData.append('file', fileBlob, file.name);
+    formData.append('upload_preset', uploadPreset);
     formData.append('folder', 'the-atrium-of-us/photos');
 
-    const res = await fetch(
-      `https://api.cloudinary.com/v1_1/${ENV_CONFIG.cloudinaryCloudName}/image/upload`,
-      { method: 'POST', body: formData }
-    );
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+        { method: 'POST', body: formData }
+      );
+    } catch (err: any) {
+      throw new Error(`Koneksi ke Cloudinary (${cloudName}) gagal: ${err?.message || 'Failed to fetch'}`);
+    }
     const json = await res.json();
     if (!res.ok) {
       throw new Error(json?.error?.message || 'Gagal mengunggah foto ke Cloudinary');
@@ -197,15 +213,31 @@ export class CloudMuseumRepository implements MuseumRepository {
     if (!isCloudinaryConfigured()) {
       throw new Error('Konfigurasi Cloudinary belum diisi di .env');
     }
+    const cloudName = ENV_CONFIG.cloudinaryCloudName!.trim();
+    const uploadPreset = ENV_CONFIG.cloudinaryUploadPreset!.trim();
+
+    let fileBlob: Blob = file;
+    try {
+      const buf = await file.arrayBuffer();
+      fileBlob = new Blob([buf], { type: file.type || 'audio/mpeg' });
+    } catch {
+      throw new Error('File audio gagal dibaca dari perangkat.');
+    }
+
     const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', ENV_CONFIG.cloudinaryUploadPreset!);
+    formData.append('file', fileBlob, file.name);
+    formData.append('upload_preset', uploadPreset);
     formData.append('folder', 'the-atrium-of-us/audio');
 
-    const res = await fetch(
-      `https://api.cloudinary.com/v1_1/${ENV_CONFIG.cloudinaryCloudName}/video/upload`,
-      { method: 'POST', body: formData }
-    );
+    let res: Response;
+    try {
+      res = await fetch(
+        `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/video/upload`,
+        { method: 'POST', body: formData }
+      );
+    } catch (err: any) {
+      throw new Error(`Koneksi ke Cloudinary (${cloudName}) gagal: ${err?.message || 'Failed to fetch'}`);
+    }
     const json = await res.json();
     if (!res.ok) {
       throw new Error(json?.error?.message || 'Gagal mengunggah audio ke Cloudinary');
