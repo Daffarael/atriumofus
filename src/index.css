@@ -31,6 +31,26 @@
     overflow-y: auto;
     overflow-x: hidden;
   }
+
+  /* Kursor jari (pointer) untuk semua tombol dan elemen yang bisa diklik / digeser */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href],
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="range"]:not(:disabled),
+  label:has(input[type="file"]),
+  label:has(input[type="checkbox"]),
+  [draggable="true"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
 }
 
 .font-serif-editorial {
@@ -48,14 +68,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(24, 20, 17, 0.6);
+  background: rgba(240, 231, 217, 0.5);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(196, 155, 102, 0.35);
+  background: rgba(143, 103, 58, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(196, 155, 102, 0.6);
+  background: rgba(143, 103, 58, 0.55);
 }
