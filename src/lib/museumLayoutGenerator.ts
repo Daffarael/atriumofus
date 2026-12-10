@@ -119,7 +119,7 @@ export function generateMuseumLayout(
       : [
           {
             id: 'fallback-ch',
-            title: 'Bab I — Galeri Kita',
+            title: 'Bab I: Galeri Kita',
             subtitle: 'Ruang pameran kenangan',
             sort_order: 1,
           },
