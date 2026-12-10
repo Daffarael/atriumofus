@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookHeart, MessageSquareHeart, Send, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 
 export function FinaleLetterModal() {
@@ -28,7 +28,7 @@ export function FinaleLetterModal() {
     try {
       await submitGuestbook(authorName, message);
       setMessage('');
-      setSentNotice('Pesanmu berhasil diukir di Buku Tamu museum ini.');
+      setSentNotice('Pesanmu berhasil disimpan di Buku Tamu.');
     } catch (err: any) {
       setSentNotice(err?.message || 'Gagal mengirim pesan.');
     } finally {
@@ -37,33 +37,31 @@ export function FinaleLetterModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#0d0a08]/75 backdrop-blur-md p-4">
-      <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-[#c59b62]/40 bg-[#191411] shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+      <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-white/12 bg-zinc-900/92 text-zinc-100 shadow-2xl backdrop-blur-xl overflow-hidden">
         {/* Header & Tabs */}
-        <div className="flex items-center justify-between border-b border-[#c59b62]/20 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setTab('letter')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
                 tab === 'letter'
-                  ? 'bg-[#c59b62] text-[#17120e]'
-                  : 'text-[#cabda9] hover:bg-[#c59b62]/15'
+                  ? 'bg-white text-zinc-900'
+                  : 'text-zinc-300 hover:bg-white/10'
               }`}
             >
-              <BookHeart className="size-4" />
               Surat Untuk Kita
             </button>
             <button
               type="button"
               onClick={() => setTab('guestbook')}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
                 tab === 'guestbook'
-                  ? 'bg-[#c59b62] text-[#17120e]'
-                  : 'text-[#cabda9] hover:bg-[#c59b62]/15'
+                  ? 'bg-white text-zinc-900'
+                  : 'text-zinc-300 hover:bg-white/10'
               }`}
             >
-              <MessageSquareHeart className="size-4" />
               Buku Tamu ({guestbook.length})
             </button>
           </div>
@@ -71,7 +69,7 @@ export function FinaleLetterModal() {
             type="button"
             onClick={() => setLetterModalOpen(false)}
             aria-label="Tutup surat"
-            className="rounded-full p-1.5 text-[#bfae98] hover:bg-[#c59b62]/20 hover:text-[#faf3e8] transition"
+            className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
           >
             <X className="size-5" />
           </button>
@@ -80,56 +78,55 @@ export function FinaleLetterModal() {
         {/* Body Content */}
         <div className="overflow-y-auto p-6 sm:p-8">
           {tab === 'letter' ? (
-            <div className="rounded-xl border border-[#c59b62]/25 bg-[#201a15] p-6 sm:p-8">
-              <p className="text-xs uppercase tracking-widest text-[#d4ab70]">
+            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
+              <p className="text-xs uppercase tracking-widest text-zinc-400">
                 The Golden Sanctuary • Catatan Penutup
               </p>
-              <h2 className="font-serif-editorial mt-2 text-3xl sm:text-4xl font-semibold text-[#faf3e8] text-balance">
+              <h2 className="font-serif-editorial mt-2 text-3xl sm:text-4xl font-semibold text-white text-balance">
                 {settings.finale_letter_title}
               </h2>
-              <div className="my-4 h-px w-20 bg-[#c59b62]/50" />
-              <p className="whitespace-pre-line text-sm sm:text-base leading-relaxed text-[#ece2d3] text-pretty">
+              <div className="my-4 h-px w-16 bg-white/20" />
+              <p className="whitespace-pre-line text-sm sm:text-base leading-relaxed text-zinc-200 text-pretty">
                 {settings.finale_letter_body}
               </p>
-              <p className="font-serif-editorial mt-6 text-xl italic text-[#dfc08d]">
+              <p className="font-serif-editorial mt-6 text-xl italic text-zinc-300">
                 — {settings.sender_name}
               </p>
 
-              <div className="mt-6 pt-4 border-t border-[#c59b62]/20 flex justify-end">
+              <div className="mt-6 pt-4 border-t border-white/10 flex justify-end">
                 <button
                   type="button"
                   onClick={() => setTab('guestbook')}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#c59b62]/20 border border-[#c59b62]/45 px-4 py-2 text-xs sm:text-sm font-medium text-[#f2dbb5] hover:bg-[#c59b62]/30 transition"
+                  className="rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2 text-xs sm:text-sm font-medium text-zinc-100 hover:bg-white/12 transition"
                 >
-                  <MessageSquareHeart className="size-4" />
                   Tulis Balasan di Buku Tamu →
                 </button>
               </div>
             </div>
           ) : (
             <div className="space-y-6">
-              <form onSubmit={handleSend} className="space-y-3 rounded-xl border border-[#c59b62]/25 bg-[#130f0d] p-4">
-                <h3 className="font-serif-editorial text-xl font-semibold text-[#f7eee0]">
-                  Tinggalkan Kesan & Pesanmu
+              <form onSubmit={handleSend} className="space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                <h3 className="font-serif-editorial text-xl font-semibold text-white">
+                  Tinggalkan Kesan &amp; Pesanmu
                 </h3>
                 <div>
-                  <label className="block text-xs text-[#b9ab98] mb-1">Dari:</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Dari:</label>
                   <input
                     type="text"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
                     placeholder="Nama kamu..."
-                    className="w-full rounded-lg border border-[#c59b62]/30 bg-[#1a1512] px-3 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                    className="w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-[#b9ab98] mb-1">Pesan untuk ruang kenangan ini:</label>
+                  <label className="block text-xs text-zinc-400 mb-1">Pesan untuk ruang kenangan ini:</label>
                   <textarea
                     rows={3}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Tuliskan hal yang paling kamu ingat atau rasakan setelah keliling..."
-                    className="w-full rounded-lg border border-[#c59b62]/30 bg-[#1a1512] px-3 py-2 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
+                    className="w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
                     required
                   />
                 </div>
@@ -138,26 +135,25 @@ export function FinaleLetterModal() {
                   <button
                     type="submit"
                     disabled={sending || !message.trim()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#c59b62] px-4 py-2 text-sm font-semibold text-[#17120e] hover:bg-[#d8af75] disabled:opacity-50 transition"
+                    className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
                   >
-                    <Send className="size-3.5" />
                     {sending ? 'Menyimpan...' : 'Simpan Pesan'}
                   </button>
                 </div>
               </form>
 
               <div className="space-y-3">
-                <h4 className="text-xs uppercase tracking-wider text-[#b6a793]">
+                <h4 className="text-xs uppercase tracking-wider text-zinc-400">
                   Catatan Tersimpan ({guestbook.length})
                 </h4>
                 {guestbook.map((g) => (
                   <div
                     key={g.id}
-                    className="rounded-xl border border-[#c59b62]/15 bg-[#15110e] p-4"
+                    className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
                   >
-                    <div className="flex items-center justify-between text-xs text-[#d1a96d]">
+                    <div className="flex items-center justify-between text-xs text-zinc-300">
                       <span className="font-semibold">{g.author_name}</span>
-                      <span className="text-[#8e8170]">
+                      <span className="text-zinc-500">
                         {new Date(g.created_at).toLocaleDateString('id-ID', {
                           day: 'numeric',
                           month: 'short',
@@ -165,7 +161,7 @@ export function FinaleLetterModal() {
                         })}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm text-[#e8ded0] text-pretty whitespace-pre-line">
+                    <p className="mt-1.5 text-sm text-zinc-200 text-pretty whitespace-pre-line">
                       {g.message}
                     </p>
                   </div>

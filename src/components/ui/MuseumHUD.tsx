@@ -206,7 +206,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
           onClick={() => setHelpModalOpen(!helpModalOpen)}
           aria-label="Menu"
           title="Menu (Tab)"
-          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-white/18 bg-[#2c2622]/80 text-[#ede6dc] shadow-lg backdrop-blur-md hover:bg-[#38312c]/90 transition"
+          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-white/15 bg-zinc-900/70 text-zinc-100 shadow-lg backdrop-blur-md hover:bg-zinc-800/85 transition"
         >
           <Menu className="size-5" />
           {partnerOnline && (
@@ -215,12 +215,12 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
         </button>
       </div>
 
-      {/* PANEL INTERAKSI GENGGAM TANGAN (MUNCUL HANYA SAAT BERDEKATAN / AKTIF) */}
+      {/* PANEL INTERAKSI GENGGAM TANGAN */}
       {focusedFrameIdx === null &&
         partnerOnline &&
         (handHoldState !== 'none' || nearPartner) && (
           <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 -translate-x-1/2">
-            <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/15 bg-[#2c2622]/88 px-4 py-2 text-xs text-[#ece6dc] shadow-xl backdrop-blur-md">
+            <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/15 bg-zinc-900/80 px-4 py-2 text-xs text-zinc-100 shadow-xl backdrop-blur-md">
               {handHoldState === 'incoming' ? (
                 <>
                   <span>
@@ -229,14 +229,14 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   <button
                     type="button"
                     onClick={requestOrAcceptHandHold}
-                    className="rounded-full bg-[#d2b486] px-3 py-1 font-semibold text-[#231d18] hover:bg-[#dec399] transition"
+                    className="rounded-full bg-zinc-100 px-3 py-1 font-semibold text-zinc-900 hover:bg-white transition"
                   >
                     Terima (H)
                   </button>
                   <button
                     type="button"
                     onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-white/15 px-2.5 py-1 text-[#bfb6aa] hover:bg-white/10"
+                    className="rounded-full border border-white/15 px-2.5 py-1 text-zinc-300 hover:bg-white/10"
                   >
                     Nanti
                   </button>
@@ -247,20 +247,20 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   <button
                     type="button"
                     onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-white/15 px-2.5 py-0.5 text-[#bfb6aa] hover:bg-white/10"
+                    className="rounded-full border border-white/15 px-2.5 py-0.5 text-zinc-300 hover:bg-white/10"
                   >
                     Batal
                   </button>
                 </>
               ) : handHoldState === 'connected' ? (
                 <>
-                  <span className="font-medium text-[#edd8b7]">
+                  <span className="font-medium text-emerald-300">
                     Bergandengan dengan {partnerLabel}
                   </span>
                   <button
                     type="button"
                     onClick={declineOrReleaseHandHold}
-                    className="rounded-full bg-white/10 px-3 py-1 text-[#ece6dc] hover:bg-white/18 transition"
+                    className="rounded-full bg-white/10 px-3 py-1 text-zinc-100 hover:bg-white/20 transition"
                   >
                     Lepas (H)
                   </button>
@@ -271,7 +271,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   <button
                     type="button"
                     onClick={requestOrAcceptHandHold}
-                    className="rounded-full bg-[#d2b486] px-3 py-1 font-semibold text-[#231d18] hover:bg-[#dec399] transition"
+                    className="rounded-full bg-zinc-100 px-3 py-1 font-semibold text-zinc-900 hover:bg-white transition"
                   >
                     Genggam Tangan (H)
                   </button>
@@ -284,23 +284,23 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
       {/* VIRTUAL JOYSTICK KHUSUS LAYAR SENTUH / HP */}
       {focusedFrameIdx === null && <MobileJoystick />}
 
-      {/* MODAL MENU UTAMA: CLEAN, MINIMAL, MID-TONE WARM SLATE */}
+      {/* MODAL MENU UTAMA: CLEAN NEUTRAL GRAPHITE GLASS */}
       {helpModalOpen && (
         <div
           className="fixed inset-0 z-40 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4"
           onClick={() => setHelpModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl border border-white/12 bg-[#2b2520]/94 text-[#ece6dc] shadow-2xl backdrop-blur-xl overflow-hidden"
+            className="w-full max-w-lg rounded-2xl border border-white/12 bg-zinc-900/88 text-zinc-100 shadow-2xl backdrop-blur-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
               <div>
-                <p className="text-[11px] uppercase tracking-widest text-[#cbb087]">
+                <p className="text-[11px] uppercase tracking-widest text-zinc-400">
                   {activeChapter.title}
                 </p>
-                <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf6ef]">
+                <h2 className="font-serif-editorial text-2xl font-semibold text-white">
                   Menu Museum
                 </h2>
               </div>
@@ -308,7 +308,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 type="button"
                 onClick={() => setHelpModalOpen(false)}
                 aria-label="Tutup menu"
-                className="rounded-full p-1.5 text-[#a99f94] hover:bg-white/10 hover:text-white transition"
+                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
               >
                 <X className="size-4" />
               </button>
@@ -320,10 +320,10 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 <div className="flex items-center gap-2">
                   <span
                     className={`size-2 rounded-full ${
-                      partnerOnline ? 'bg-emerald-400 animate-pulse' : 'bg-white/30'
+                      partnerOnline ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
                     }`}
                   />
-                  <span className="text-[#e6dfd5]">
+                  <span className="text-zinc-200">
                     {partnerOnline ? `${partnerLabel} sedang di dalam` : `Menunggu ${partnerLabel}`}
                   </span>
                 </div>
@@ -335,7 +335,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                         setHelpModalOpen(false);
                         teleportToPartner();
                       }}
-                      className="rounded-lg bg-[#d2b486]/20 px-2.5 py-1 font-medium text-[#edd3a8] hover:bg-[#d2b486]/30 transition"
+                      className="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-medium text-emerald-200 hover:bg-emerald-500/30 transition"
                     >
                       Samperin (G)
                     </button>
@@ -346,7 +346,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       setHelpModalOpen(false);
                       setChapterDrawerOpen(true);
                     }}
-                    className="rounded-lg bg-white/8 px-2.5 py-1 font-medium text-[#ece6dc] hover:bg-white/14 transition"
+                    className="rounded-lg bg-white/8 px-2.5 py-1 font-medium text-zinc-100 hover:bg-white/15 transition"
                   >
                     Peta Bab (B)
                   </button>
@@ -356,27 +356,27 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       setHelpModalOpen(false);
                       setLetterModalOpen(true);
                     }}
-                    className="rounded-lg bg-white/8 px-2.5 py-1 font-medium text-[#ece6dc] hover:bg-white/14 transition"
+                    className="rounded-lg bg-white/8 px-2.5 py-1 font-medium text-zinc-100 hover:bg-white/15 transition"
                   >
                     Surat &amp; Tamu (L)
                   </button>
                 </div>
               </div>
 
-              {/* Pengaturan (2x2 Card Rapi Tanpa Simbol Berlebih) */}
+              {/* Pengaturan (2x2 Card Rapi) */}
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 <button
                   type="button"
                   onClick={toggleViewMode}
-                  className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3.5 py-3 text-left hover:bg-white/[0.08] transition"
+                  className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3.5 py-3 text-left hover:bg-white/[0.09] transition"
                 >
                   <div>
-                    <div className="text-[11px] text-[#a59c91]">Kamera</div>
-                    <div className="mt-0.5 font-medium text-[#f2ece3]">
+                    <div className="text-[11px] text-zinc-400">Kamera</div>
+                    <div className="mt-0.5 font-medium text-zinc-100">
                       {viewMode === 'third' ? '3rd Person' : '1st Person'}
                     </div>
                   </div>
-                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono-plaque text-[10px] text-[#dfc396]">
+                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono-plaque text-[10px] text-zinc-300">
                     V
                   </kbd>
                 </button>
@@ -384,15 +384,15 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 <button
                   type="button"
                   onClick={() => setControlMode(controlMode === 'drag' ? 'fps' : 'drag')}
-                  className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3.5 py-3 text-left hover:bg-white/[0.08] transition"
+                  className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3.5 py-3 text-left hover:bg-white/[0.09] transition"
                 >
                   <div>
-                    <div className="text-[11px] text-[#a59c91]">Kontrol Mouse</div>
-                    <div className="mt-0.5 font-medium text-[#f2ece3]">
+                    <div className="text-[11px] text-zinc-400">Kontrol Mouse</div>
+                    <div className="mt-0.5 font-medium text-zinc-100">
                       {controlMode === 'drag' ? 'Drag' : 'FPS Lock'}
                     </div>
                   </div>
-                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono-plaque text-[10px] text-[#dfc396]">
+                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono-plaque text-[10px] text-zinc-300">
                     C
                   </kbd>
                 </button>
@@ -400,15 +400,15 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 <button
                   type="button"
                   onClick={() => setQuality(quality === 'balanced' ? 'high' : 'balanced')}
-                  className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3.5 py-3 text-left hover:bg-white/[0.08] transition"
+                  className="flex items-center justify-between rounded-xl border border-white/8 bg-white/[0.04] px-3.5 py-3 text-left hover:bg-white/[0.09] transition"
                 >
                   <div>
-                    <div className="text-[11px] text-[#a59c91]">Grafis</div>
-                    <div className="mt-0.5 font-medium text-[#f2ece3]">
+                    <div className="text-[11px] text-zinc-400">Grafis</div>
+                    <div className="mt-0.5 font-medium text-zinc-100">
                       {quality === 'high' ? 'High' : 'Balanced'}
                     </div>
                   </div>
-                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono-plaque text-[10px] text-[#dfc396]">
+                  <kbd className="rounded bg-white/10 px-2 py-0.5 font-mono-plaque text-[10px] text-zinc-300">
                     Q
                   </kbd>
                 </button>
@@ -419,38 +419,38 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                     setHelpModalOpen(false);
                     onOpenCurator();
                   }}
-                  className="flex items-center justify-between rounded-xl border border-[#d2b486]/25 bg-[#d2b486]/10 px-3.5 py-3 text-left hover:bg-[#d2b486]/18 transition"
+                  className="flex items-center justify-between rounded-xl border border-white/12 bg-white/[0.07] px-3.5 py-3 text-left hover:bg-white/[0.13] transition"
                 >
                   <div>
-                    <div className="text-[11px] text-[#cbb087]">Kelola Isi</div>
-                    <div className="mt-0.5 font-medium text-[#f4e4c7]">Editor Kenangan</div>
+                    <div className="text-[11px] text-zinc-400">Kelola Isi</div>
+                    <div className="mt-0.5 font-medium text-white">Editor Kenangan</div>
                   </div>
-                  <span className="text-xs text-[#d2b486]">→</span>
+                  <span className="text-xs text-zinc-300">→</span>
                 </button>
               </div>
 
               {/* Musik Latar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/8 bg-white/[0.04] px-4 py-2.5 text-xs">
-                <span className="truncate font-medium text-[#ece6dc]">{audioTitle}</span>
+                <span className="truncate font-medium text-zinc-100">{audioTitle}</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setAudioPlaying(!audioPlaying)}
-                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[#ece6dc] hover:bg-white/15 transition"
+                    className="rounded-lg bg-white/10 px-2.5 py-1 text-zinc-100 hover:bg-white/18 transition"
                   >
                     {audioPlaying ? 'Jeda (P)' : 'Putar (P)'}
                   </button>
                   <button
                     type="button"
                     onClick={toggleAudioMuted}
-                    className="rounded-lg bg-white/10 px-2.5 py-1 text-[#bfb6aa] hover:bg-white/15 transition"
+                    className="rounded-lg bg-white/10 px-2.5 py-1 text-zinc-300 hover:bg-white/18 transition"
                   >
                     {audioMuted ? 'Unmute (M)' : 'Mute (M)'}
                   </button>
                 </div>
               </div>
 
-              {/* Daftar Pintasan Keyboard Bersih & Muat Utuh */}
+              {/* Daftar Pintasan Keyboard Bersih */}
               <div className="border-t border-white/10 pt-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-[11px]">
                   {KEYBOARD_GUIDE.map((item) => (
@@ -458,8 +458,8 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       key={item.keys}
                       className="flex items-center justify-between gap-2"
                     >
-                      <span className="truncate text-[#b5aca0]">{item.desc}</span>
-                      <kbd className="shrink-0 rounded bg-white/8 px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#e2c69b]">
+                      <span className="truncate text-zinc-400">{item.desc}</span>
+                      <kbd className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono-plaque text-[10px] text-zinc-200">
                         {item.keys}
                       </kbd>
                     </div>
@@ -474,16 +474,16 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
       {/* DRAWER PETA RUANGAN & DAFTAR KENANGAN */}
       {chapterDrawerOpen && (
         <div className="fixed inset-0 z-40 flex bg-black/45 backdrop-blur-xs">
-          <aside className="flex h-dvh w-full max-w-sm flex-col border-r border-white/12 bg-[#2b2520]/95 text-[#ece6dc] shadow-2xl backdrop-blur-xl">
+          <aside className="flex h-dvh w-full max-w-sm flex-col border-r border-white/10 bg-zinc-900/92 text-zinc-100 shadow-2xl backdrop-blur-xl">
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf6ef]">
+              <h2 className="font-serif-editorial text-2xl font-semibold text-white">
                 Peta Pameran
               </h2>
               <button
                 type="button"
                 onClick={() => setChapterDrawerOpen(false)}
                 aria-label="Tutup peta"
-                className="rounded-full p-1.5 text-[#a99f94] hover:bg-white/10 hover:text-white transition"
+                className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
               >
                 <X className="size-4" />
               </button>
@@ -493,7 +493,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
               <button
                 type="button"
                 onClick={() => teleportToChapter('foyer-reset')}
-                className="w-full rounded-xl bg-white/[0.06] px-4 py-2.5 text-left text-xs font-medium text-[#ece6dc] hover:bg-white/[0.11] transition"
+                className="w-full rounded-xl bg-white/[0.06] px-4 py-2.5 text-left text-xs font-medium text-zinc-100 hover:bg-white/[0.11] transition"
               >
                 Kembali ke Pintu Masuk (Foyer Utama)
               </button>
@@ -511,10 +511,10 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                         className="flex w-full items-center justify-between rounded-lg bg-white/[0.06] px-3.5 py-2 text-left hover:bg-white/[0.11] transition"
                       >
                         <div>
-                          <div className="text-sm font-semibold text-[#f3e4cb]">{chap.title}</div>
-                          <div className="text-[11px] text-[#a59c91]">{chap.subtitle}</div>
+                          <div className="text-sm font-semibold text-white">{chap.title}</div>
+                          <div className="text-[11px] text-zinc-400">{chap.subtitle}</div>
                         </div>
-                        <span className="text-[11px] text-[#d2b486] shrink-0">→</span>
+                        <span className="text-[11px] text-zinc-300 shrink-0">→</span>
                       </button>
 
                       <div className="space-y-1 pl-2">
@@ -528,15 +528,15 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                                 setChapterDrawerOpen(false);
                                 focusFrame(fIdx);
                               }}
-                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs text-[#dfd8ce] hover:bg-white/[0.08] transition"
+                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-white/[0.08] transition"
                             >
                               <span className="truncate">
-                                <span className="font-mono-plaque text-[#d2b486] mr-1.5">
+                                <span className="font-mono-plaque text-zinc-400 mr-1.5">
                                   {String(f.globalIndex).padStart(2, '0')}
                                 </span>
                                 {f.memory.title}
                               </span>
-                              <span className="text-[10px] text-[#a59c91] ml-2 shrink-0">
+                              <span className="text-[10px] text-zinc-500 ml-2 shrink-0">
                                 {f.memory.memory_date}
                               </span>
                             </button>
@@ -550,17 +550,17 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
               <button
                 type="button"
                 onClick={teleportToSanctuary}
-                className="flex w-full items-center justify-between rounded-xl bg-[#d2b486]/16 px-4 py-3 text-left hover:bg-[#d2b486]/25 transition"
+                className="flex w-full items-center justify-between rounded-xl bg-white/[0.08] px-4 py-3 text-left hover:bg-white/[0.14] transition"
               >
                 <div>
-                  <div className="text-sm font-semibold text-[#f4e4c7]">
+                  <div className="text-sm font-semibold text-white">
                     The Golden Sanctuary
                   </div>
-                  <div className="text-[11px] text-[#cbb89a]">
+                  <div className="text-[11px] text-zinc-400">
                     Surat Penutup &amp; Buku Tamu
                   </div>
                 </div>
-                <span className="text-xs text-[#f4e4c7]">→</span>
+                <span className="text-xs text-zinc-200">→</span>
               </button>
             </div>
           </aside>
