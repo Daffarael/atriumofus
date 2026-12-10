@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, KeyRound, Lock, ShieldCheck } from 'lucide-react';
-import { ENV_CONFIG } from '../../config/env';
 import { getMuseumRepository } from '../../lib/repository';
 
 interface CuratorAuthGateProps {
@@ -13,7 +12,7 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
   const [checking, setChecking] = useState(true);
   const [adminEmail, setAdminEmail] = useState<string | null>(null);
 
-  const [emailInput, setEmailInput] = useState(ENV_CONFIG.localAdminEmail);
+  const [usernameInput, setUsernameInput] = useState('dapanajemy');
   const [passwordInput, setPasswordInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -30,11 +29,11 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await repo.signInAdmin(emailInput, passwordInput);
+      const res = await repo.signInAdmin(usernameInput, passwordInput);
       setAdminEmail(res.email);
       setPasswordInput('');
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Gagal masuk. Periksa kembali email dan password Anda.');
+      setErrorMsg(err?.message || 'Gagal masuk. Periksa kembali username dan password Anda.');
     } finally {
       setSubmitting(false);
     }
@@ -81,21 +80,22 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
         </h1>
         <p className="mt-1.5 text-xs leading-relaxed text-[#a89a87]">
           {repo.mode === 'cloud'
-            ? 'Masuk menggunakan akun Admin Supabase Anda untuk menambah, mengedit, atau menghapus foto.'
-            : `Sedang berjalan di Mode Lokal (uji coba). Masuk dengan email pengelola (${ENV_CONFIG.localAdminEmail}) untuk mengelola foto secara lokal.`}
+            ? 'Masuk menggunakan username dan password pengelola untuk menambah, mengedit, atau menghapus foto.'
+            : 'Sedang berjalan di Mode Lokal. Masuk dengan username pengelola untuk mengelola foto secara lokal.'}
         </p>
 
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           <div>
             <label className="block text-xs font-medium text-[#d6c7b2] mb-1.5">
-              Email Admin
+              Username
             </label>
             <input
-              type="email"
+              type="text"
               required
-              value={emailInput}
-              onChange={(e) => setEmailInput(e.target.value)}
-              placeholder="dapanajemy@gmail.com"
+              autoComplete="username"
+              value={usernameInput}
+              onChange={(e) => setUsernameInput(e.target.value)}
+              placeholder="dapanajemy"
               className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2.5 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
             />
           </div>
@@ -107,14 +107,11 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
             <div className="relative">
               <input
                 type="password"
-                required={repo.mode === 'cloud'}
+                required
+                autoComplete="current-password"
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder={
-                  repo.mode === 'cloud'
-                    ? 'Masukkan password akun Supabase...'
-                    : 'Password diverifikasi penuh saat Mode Online...'
-                }
+                placeholder="Masukkan password..."
                 className="w-full rounded-xl border border-[#c59b62]/30 bg-[#120e0c] px-3.5 py-2.5 pr-10 text-sm text-[#faf3e8] focus:border-[#c59b62] focus:outline-none"
               />
               <Lock className="size-4 text-[#8d7f6d] absolute right-3.5 top-3" />

@@ -264,10 +264,22 @@ export class CloudMuseumRepository implements MuseumRepository {
     return data.session?.user?.email || null;
   }
 
-  async signInAdmin(email: string, password: string): Promise<{ email: string }> {
-    const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    return { email: data.user?.email || email };
+  async signInAdmin(usernameOrEmail: string, password: string): Promise<{ email: string }> {
+    const clean = usernameOrEmail.trim().toLowerCase();
+    const mappedEmail = clean.includes('@') ? clean : `${clean}@gmail.com`;
+    const { data, error } = await this.supabase.auth.signInWithPassword({
+      email: mappedEmail,
+      password,
+    });
+    if (error) {
+      if (error.message?.toLowerCase().includes('invalid login credentials')) {
+        throw new Error(
+          `Username atau password salah (pastikan akun ${mappedEmail} sudah dibuat di Supabase Authentication → Users).`
+        );
+      }
+      throw error;
+    }
+    return { email: data.user?.email || mappedEmail };
   }
 
   async signOutAdmin(): Promise<void> {
