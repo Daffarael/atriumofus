@@ -5,7 +5,6 @@ import {
   Eye,
   Footprints,
   HeartHandshake,
-  Keyboard,
   Map as MapIcon,
   Menu,
   MousePointerClick,
@@ -13,7 +12,6 @@ import {
   Pause,
   Pencil,
   Play,
-  SlidersHorizontal,
   Sparkles,
   User,
   Volume2,
@@ -27,18 +25,18 @@ const DEFAULT_AUDIO_URL = '/audio/romansa-ke-masa-depan.mp3';
 const DEFAULT_AUDIO_CREDIT = 'Glenn Fredly — "Romansa Ke Masa Depan"';
 
 const KEYBOARD_GUIDE: Array<{ keys: string; desc: string }> = [
-  { keys: 'W A S D', desc: 'Berjalan (tahan Shift untuk lari pelan)' },
-  { keys: '↑ ↓ ← → / Mouse', desc: 'Menengok & mengarahkan pandangan' },
-  { keys: 'Klik Foto', desc: 'Baca cerita kenangan (← / → pindah, Esc tutup)' },
-  { keys: 'V', desc: 'Ganti kamera 1st Person ↔ 3rd Person' },
-  { keys: 'H', desc: 'Genggam / lepas tangan pasangan (saat berdekatan)' },
-  { keys: 'G', desc: 'Samperin posisi pasangan yang sedang online' },
-  { keys: 'B', desc: 'Buka / tutup Peta Bab & Daftar Kenangan' },
-  { keys: 'L', desc: 'Buka Surat Penutup & Buku Tamu' },
-  { keys: 'P / M', desc: 'Putar-jeda musik / bisukan suara' },
-  { keys: 'C', desc: 'Ganti kontrol mouse (Drag ↔ FPS)' },
-  { keys: 'Q', desc: 'Ganti kualitas grafis (Balanced ↔ High)' },
-  { keys: 'Tab / Esc', desc: 'Buka / tutup Menu & Petunjuk ini' },
+  { keys: 'W A S D', desc: 'Jalan (Shift lari pelan)' },
+  { keys: '↑ ↓ ← →', desc: 'Tengok sekitar' },
+  { keys: 'Klik Foto', desc: 'Baca cerita (←/→ pindah)' },
+  { keys: 'V', desc: 'Kamera 1st / 3rd Person' },
+  { keys: 'H', desc: 'Genggam tangan pasangan' },
+  { keys: 'G', desc: 'Samperin pasangan' },
+  { keys: 'B', desc: 'Buka Peta Bab' },
+  { keys: 'L', desc: 'Surat & Buku Tamu' },
+  { keys: 'P / M', desc: 'Play-Jeda / Mute musik' },
+  { keys: 'C', desc: 'Mouse Drag / FPS' },
+  { keys: 'Q', desc: 'Grafis Balanced / High' },
+  { keys: 'Tab / Esc', desc: 'Buka / tutup menu' },
 ];
 
 export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
@@ -100,7 +98,6 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
     }
   }, [audioUrl, audioPlaying, audioMuted, audioVolume, setAudioPlaying]);
 
-  // Pintasan keyboard global untuk seluruh kontrol & pengaturan museum
   useEffect(() => {
     if (!hasEntered) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -227,11 +224,11 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
           onClick={() => setHelpModalOpen(!helpModalOpen)}
           aria-label="Menu dan Petunjuk"
           title="Menu & Petunjuk (Tab)"
-          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-[#dfd5c5] bg-[#fbf8f3]/92 text-[#2b2219] shadow-md backdrop-blur-md hover:border-[#b98c4b] hover:bg-white transition"
+          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-white/20 bg-[#332c27]/78 text-[#f2ece4] shadow-lg backdrop-blur-md hover:border-[#d8b888]/60 hover:bg-[#3f3731]/90 transition"
         >
           <Menu className="size-5" />
           {partnerOnline && (
-            <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-400 animate-pulse" />
           )}
         </button>
       </div>
@@ -241,8 +238,8 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
         partnerOnline &&
         (handHoldState !== 'none' || nearPartner) && (
           <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 -translate-x-1/2">
-            <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-[#dfd5c5] bg-[#fbf8f3]/95 px-4 py-2 text-xs text-[#2b2219] shadow-xl backdrop-blur-md">
-              <HeartHandshake className="size-4 text-[#9c7338]" />
+            <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-white/15 bg-[#332c27]/85 px-4 py-2 text-xs text-[#f2ece4] shadow-xl backdrop-blur-md">
+              <HeartHandshake className="size-4 text-[#dfc08d]" />
               {handHoldState === 'incoming' ? (
                 <>
                   <span>
@@ -251,14 +248,14 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   <button
                     type="button"
                     onClick={requestOrAcceptHandHold}
-                    className="rounded-full bg-[#2b2219] px-3 py-1 font-semibold text-[#fbf8f3] hover:bg-[#3f3326] transition"
+                    className="rounded-full bg-[#d8b888] px-3 py-1 font-semibold text-[#231d18] hover:bg-[#e5ca9e] transition"
                   >
                     Terima (H)
                   </button>
                   <button
                     type="button"
                     onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-[#d6cab7] px-2.5 py-1 text-[#6b5e4f] hover:bg-[#efe8dc]"
+                    className="rounded-full border border-white/15 px-2.5 py-1 text-[#d5cdc3] hover:bg-white/10"
                   >
                     Nanti
                   </button>
@@ -269,20 +266,20 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   <button
                     type="button"
                     onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-[#d6cab7] px-2.5 py-0.5 text-[#6b5e4f] hover:bg-[#efe8dc]"
+                    className="rounded-full border border-white/15 px-2.5 py-0.5 text-[#d5cdc3] hover:bg-white/10"
                   >
                     Batal
                   </button>
                 </>
               ) : handHoldState === 'connected' ? (
                 <>
-                  <span className="font-medium text-[#2b2219]">
+                  <span className="font-medium text-[#f2e2c7]">
                     Sedang bergandengan tangan bersama {partnerLabel}
                   </span>
                   <button
                     type="button"
                     onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-[#d6cab7] bg-[#f2ece2] px-3 py-1 text-[#2b2219] hover:bg-[#e7decf] transition"
+                    className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[#f2ece4] hover:bg-white/18 transition"
                   >
                     Lepas (H)
                   </button>
@@ -293,7 +290,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   <button
                     type="button"
                     onClick={requestOrAcceptHandHold}
-                    className="rounded-full bg-[#2b2219] px-3 py-1 font-semibold text-[#fbf8f3] hover:bg-[#3f3326] transition"
+                    className="rounded-full bg-[#d8b888] px-3 py-1 font-semibold text-[#231d18] hover:bg-[#e5ca9e] transition"
                   >
                     Genggam Tangan (H)
                   </button>
@@ -306,47 +303,47 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
       {/* VIRTUAL JOYSTICK KHUSUS LAYAR SENTUH / HP */}
       {focusedFrameIdx === null && <MobileJoystick />}
 
-      {/* MODAL MENU UTAMA, PENGATURAN & PETUNJUK KEYBOARD (CLEAN LIGHT GALLERY) */}
+      {/* MODAL MENU UTAMA: FROSTED MID-TONE STONE GLASS (TIDAK TERLALU TERANG & TIDAK GELAP) */}
       {helpModalOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#1c1610]/40 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/35 backdrop-blur-xs p-4"
           onClick={() => setHelpModalOpen(false)}
         >
           <div
-            className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-[#e3dacb] bg-[#fbf8f3] text-[#241d17] shadow-2xl overflow-hidden"
+            className="flex max-h-[90dvh] w-full max-w-xl flex-col rounded-2xl border border-white/15 bg-[#332c27]/90 text-[#f1ece4] shadow-2xl backdrop-blur-xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#e8dfd1] bg-white px-5 py-4">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
               <div>
-                <p className="text-[11px] font-medium uppercase tracking-widest text-[#9c7338]">
+                <p className="text-[10px] font-medium uppercase tracking-widest text-[#d8b888]">
                   {activeChapter.title}
                 </p>
-                <h2 className="font-serif-editorial text-2xl font-semibold text-[#241d17]">
-                  Menu &amp; Petunjuk Museum
+                <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf6f0]">
+                  Menu &amp; Petunjuk
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setHelpModalOpen(false)}
                 aria-label="Tutup menu"
-                className="rounded-full p-1.5 text-[#756758] hover:bg-[#f0e9dd] hover:text-[#241d17] transition"
+                className="rounded-full p-1.5 text-[#c7bfb5] hover:bg-white/10 hover:text-white transition"
               >
-                <X className="size-5" />
+                <X className="size-4" />
               </button>
             </div>
 
-            <div className="overflow-y-auto p-5 space-y-5">
-              {/* Status Pasangan & Navigasi Cepat */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div className="flex items-center justify-between rounded-xl border border-[#e5dccd] bg-white px-3.5 py-2.5 text-xs">
-                  <div className="flex items-center gap-2">
+            <div className="overflow-y-auto px-5 py-4 space-y-4">
+              {/* Baris 1: Status Pasangan & Navigasi */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                <div className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className={`size-2.5 rounded-full ${
-                        partnerOnline ? 'bg-emerald-500 animate-pulse' : 'bg-[#c5b9a6]'
+                      className={`size-2 rounded-full shrink-0 ${
+                        partnerOnline ? 'bg-emerald-400 animate-pulse' : 'bg-white/30'
                       }`}
                     />
-                    <span className="text-[#241d17] font-medium">
+                    <span className="truncate text-[#e8e1d7]">
                       {partnerOnline ? `${partnerLabel} Online` : `Menunggu ${partnerLabel}`}
                     </span>
                   </div>
@@ -357,156 +354,139 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                         setHelpModalOpen(false);
                         teleportToPartner();
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#9c7338]/12 px-2.5 py-1 text-[11px] font-semibold text-[#855f29] hover:bg-[#9c7338]/20 transition"
+                      className="ml-2 shrink-0 inline-flex items-center gap-1 rounded-md bg-[#d8b888]/20 px-2 py-0.5 text-[11px] font-medium text-[#edd3a8] hover:bg-[#d8b888]/30"
                     >
                       <Footprints className="size-3" />
-                      Samperin (G)
+                      (G)
                     </button>
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHelpModalOpen(false);
+                    setChapterDrawerOpen(true);
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 font-medium text-[#f1ece4] hover:bg-white/[0.11] transition"
+                >
+                  <MapIcon className="size-3.5 text-[#d8b888]" />
+                  Peta Bab (B)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHelpModalOpen(false);
+                    setLetterModalOpen(true);
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-3 py-2 font-medium text-[#f1ece4] hover:bg-white/[0.11] transition"
+                >
+                  <BookHeart className="size-3.5 text-[#d8b888]" />
+                  Surat &amp; Tamu (L)
+                </button>
+              </div>
+
+              {/* Baris 2: Pengaturan */}
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={toggleViewMode}
+                  className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2 hover:bg-white/[0.11] transition"
+                >
+                  <span className="inline-flex items-center gap-2 text-[#e8e1d7]">
+                    {viewMode === 'third' ? (
+                      <User className="size-3.5 text-[#d8b888]" />
+                    ) : (
+                      <Eye className="size-3.5 text-[#d8b888]" />
+                    )}
+                    {viewMode === 'third' ? '3rd Person' : '1st Person'}
+                  </span>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#e5cba1]">
+                    V
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setControlMode(controlMode === 'drag' ? 'fps' : 'drag')}
+                  className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2 hover:bg-white/[0.11] transition"
+                >
+                  <span className="inline-flex items-center gap-2 text-[#e8e1d7]">
+                    <MousePointerClick className="size-3.5 text-[#d8b888]" />
+                    Mouse: {controlMode === 'drag' ? 'Drag' : 'FPS'}
+                  </span>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#e5cba1]">
+                    C
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setQuality(quality === 'balanced' ? 'high' : 'balanced')}
+                  className="flex items-center justify-between rounded-xl bg-white/[0.06] px-3 py-2 hover:bg-white/[0.11] transition"
+                >
+                  <span className="inline-flex items-center gap-2 text-[#e8e1d7]">
+                    <Sparkles className="size-3.5 text-[#d8b888]" />
+                    Grafis: {quality === 'high' ? 'High' : 'Balanced'}
+                  </span>
+                  <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#e5cba1]">
+                    Q
+                  </kbd>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHelpModalOpen(false);
+                    onOpenCurator();
+                  }}
+                  className="flex items-center justify-between rounded-xl bg-[#d8b888]/16 px-3 py-2 text-[#f2dcb8] hover:bg-[#d8b888]/25 transition"
+                >
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <Pencil className="size-3.5 text-[#d8b888]" />
+                    Editor Kenangan
+                  </span>
+                  <span className="text-[11px] text-[#d8b888]">→</span>
+                </button>
+              </div>
+
+              {/* Baris 3: Musik & Kredit Lagu */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white/[0.06] px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Music2 className="size-3.5 text-[#d8b888] shrink-0" />
+                  <span className="truncate font-medium text-[#f1ece4]">{audioTitle}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => {
-                      setHelpModalOpen(false);
-                      setChapterDrawerOpen(true);
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#e5dccd] bg-white px-3 py-2.5 text-xs font-medium text-[#241d17] hover:border-[#b98c4b] transition"
+                    onClick={() => setAudioPlaying(!audioPlaying)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[#f1ece4] hover:bg-white/15 transition"
                   >
-                    <MapIcon className="size-3.5 text-[#9c7338]" />
-                    Peta Bab (B)
+                    {audioPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}
+                    <span>{audioPlaying ? 'Jeda' : 'Putar'} (P)</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setHelpModalOpen(false);
-                      setLetterModalOpen(true);
-                    }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#e5dccd] bg-white px-3 py-2.5 text-xs font-medium text-[#241d17] hover:border-[#b98c4b] transition"
+                    onClick={toggleAudioMuted}
+                    className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-[#d5cdc3] hover:bg-white/15 transition"
                   >
-                    <BookHeart className="size-3.5 text-[#9c7338]" />
-                    Surat &amp; Tamu (L)
+                    {audioMuted ? <VolumeX className="size-3" /> : <Volume2 className="size-3" />}
+                    <span>{audioMuted ? 'Unmute' : 'Mute'} (M)</span>
                   </button>
                 </div>
               </div>
 
-              {/* Pengaturan Cepat */}
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8c6b3b]">
-                  <SlidersHorizontal className="size-3.5" />
-                  <span>Pengaturan (Klik atau Tekan Tombol Keyboard)</span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                  <button
-                    type="button"
-                    onClick={toggleViewMode}
-                    className="flex items-center justify-between rounded-xl border border-[#e5dccd] bg-white px-3.5 py-2.5 text-[#241d17] hover:border-[#b98c4b] transition"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      {viewMode === 'third' ? (
-                        <User className="size-3.5 text-[#9c7338]" />
-                      ) : (
-                        <Eye className="size-3.5 text-[#9c7338]" />
-                      )}
-                      Kamera: <strong>{viewMode === 'third' ? '3rd Person' : '1st Person'}</strong>
-                    </span>
-                    <kbd className="rounded border border-[#dfd5c5] bg-[#f4efe6] px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#6d593d]">
-                      V
-                    </kbd>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setControlMode(controlMode === 'drag' ? 'fps' : 'drag')}
-                    className="flex items-center justify-between rounded-xl border border-[#e5dccd] bg-white px-3.5 py-2.5 text-[#241d17] hover:border-[#b98c4b] transition"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <MousePointerClick className="size-3.5 text-[#9c7338]" />
-                      Kontrol Mouse: <strong>{controlMode === 'drag' ? 'Drag' : 'FPS Lock'}</strong>
-                    </span>
-                    <kbd className="rounded border border-[#dfd5c5] bg-[#f4efe6] px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#6d593d]">
-                      C
-                    </kbd>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setQuality(quality === 'balanced' ? 'high' : 'balanced')}
-                    className="flex items-center justify-between rounded-xl border border-[#e5dccd] bg-white px-3.5 py-2.5 text-[#241d17] hover:border-[#b98c4b] transition"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Sparkles className="size-3.5 text-[#9c7338]" />
-                      Grafis: <strong>{quality === 'high' ? 'High (Refleksi)' : 'Balanced'}</strong>
-                    </span>
-                    <kbd className="rounded border border-[#dfd5c5] bg-[#f4efe6] px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#6d593d]">
-                      Q
-                    </kbd>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHelpModalOpen(false);
-                      onOpenCurator();
-                    }}
-                    className="flex items-center justify-between rounded-xl border border-[#dcc8a7] bg-[#f4ecde] px-3.5 py-2.5 font-medium text-[#5c431f] hover:bg-[#ece0cb] transition"
-                  >
-                    <span className="inline-flex items-center gap-2">
-                      <Pencil className="size-3.5 text-[#8c6630]" />
-                      Buka Editor Kenangan
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#8c6630]">/kurator →</span>
-                  </button>
-                </div>
-
-                {/* Pemutar Lagu & Kredit Lagu */}
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dccd] bg-white px-3.5 py-2.5 text-xs">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Music2 className="size-4 text-[#9c7338] shrink-0" />
-                    <div className="min-w-0">
-                      <div className="truncate font-medium text-[#241d17]">{audioTitle}</div>
-                      <div className="text-[10px] text-[#7a6d5f]">
-                        Kredit Musik: Glenn Fredly — “Romansa Ke Masa Depan”
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAudioPlaying(!audioPlaying)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#dfd5c5] bg-[#f7f3ec] px-2.5 py-1 font-medium text-[#241d17] hover:bg-[#ede4d6]"
-                    >
-                      {audioPlaying ? <Pause className="size-3" /> : <Play className="size-3" />}
-                      <span>{audioPlaying ? 'Jeda' : 'Putar'} (P)</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={toggleAudioMuted}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#dfd5c5] bg-[#f7f3ec] px-2.5 py-1 text-[#5e5245] hover:bg-[#ede4d6]"
-                    >
-                      {audioMuted ? <VolumeX className="size-3" /> : <Volume2 className="size-3" />}
-                      <span>{audioMuted ? 'Unmute' : 'Mute'} (M)</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Petunjuk Lengkap Keyboard */}
-              <div className="space-y-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8c6b3b]">
-                  <Keyboard className="size-3.5" />
-                  <span>Petunjuk Kontrol Keyboard</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {/* Baris 4: Daftar Keyboard Rapi Tanpa Kotak Berlapis */}
+              <div className="rounded-xl bg-white/[0.04] px-3.5 py-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
                   {KEYBOARD_GUIDE.map((item) => (
                     <div
                       key={item.keys}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-[#ebe3d6] bg-white px-3 py-2 text-xs"
+                      className="flex items-center justify-between gap-2 py-0.5 text-xs"
                     >
-                      <span className="text-[#4a3f34]">{item.desc}</span>
-                      <kbd className="shrink-0 rounded border border-[#dfd5c5] bg-[#f4efe6] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6d593d]">
+                      <span className="text-[#cfc7bd]">{item.desc}</span>
+                      <kbd className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#ead0a6]">
                         {item.keys}
                       </kbd>
                     </div>
@@ -520,12 +500,12 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
 
       {/* DRAWER PETA RUANGAN & DAFTAR KENANGAN */}
       {chapterDrawerOpen && (
-        <div className="fixed inset-0 z-40 flex bg-[#1c1610]/40 backdrop-blur-sm">
-          <aside className="flex h-dvh w-full max-w-sm flex-col border-r border-[#e3dacb] bg-[#fbf8f3] text-[#241d17] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#e8dfd1] bg-white px-5 py-4">
+        <div className="fixed inset-0 z-40 flex bg-black/35 backdrop-blur-xs">
+          <aside className="flex h-dvh w-full max-w-sm flex-col border-r border-white/12 bg-[#332c27]/94 text-[#f1ece4] shadow-2xl backdrop-blur-xl">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
               <div className="flex items-center gap-2">
-                <Compass className="size-4 text-[#9c7338]" />
-                <h2 className="font-serif-editorial text-2xl font-semibold text-[#241d17]">
+                <Compass className="size-4 text-[#d8b888]" />
+                <h2 className="font-serif-editorial text-2xl font-semibold text-[#faf6f0]">
                   Peta Pameran
                 </h2>
               </div>
@@ -533,18 +513,17 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 type="button"
                 onClick={() => setChapterDrawerOpen(false)}
                 aria-label="Tutup peta"
-                className="rounded-full p-1.5 text-[#756758] hover:bg-[#f0e9dd]"
+                className="rounded-full p-1.5 text-[#c7bfb5] hover:bg-white/10"
               >
                 <X className="size-4" />
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-5">
-              {/* Tombol Kembali ke Awal Foyer */}
               <button
                 type="button"
                 onClick={() => teleportToChapter('foyer-reset')}
-                className="w-full rounded-xl border border-[#e3dacb] bg-white px-4 py-2.5 text-left text-xs font-medium text-[#241d17] hover:border-[#b98c4b] transition"
+                className="w-full rounded-xl bg-white/[0.06] px-4 py-2.5 text-left text-xs font-medium text-[#f1ece4] hover:bg-white/[0.11] transition"
               >
                 ↺ Kembali ke Pintu Masuk (Foyer Utama)
               </button>
@@ -559,15 +538,13 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       <button
                         type="button"
                         onClick={() => teleportToChapter(chap.id)}
-                        className="flex w-full items-center justify-between rounded-lg border border-[#e8dfd1] bg-white px-3.5 py-2 text-left hover:border-[#b98c4b] transition"
+                        className="flex w-full items-center justify-between rounded-lg bg-white/[0.06] px-3.5 py-2 text-left hover:bg-white/[0.11] transition"
                       >
                         <div>
-                          <div className="text-sm font-semibold text-[#241d17]">{chap.title}</div>
-                          <div className="text-[11px] text-[#7a6d5f]">{chap.subtitle}</div>
+                          <div className="text-sm font-semibold text-[#f3e4cb]">{chap.title}</div>
+                          <div className="text-[11px] text-[#bdb4a9]">{chap.subtitle}</div>
                         </div>
-                        <span className="text-[11px] font-medium text-[#9c7338] shrink-0">
-                          Kunjungi →
-                        </span>
+                        <span className="text-[11px] text-[#d8b888] shrink-0">Kunjungi →</span>
                       </button>
 
                       <div className="space-y-1 pl-2">
@@ -581,15 +558,15 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                                 setChapterDrawerOpen(false);
                                 focusFrame(fIdx);
                               }}
-                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs text-[#4a3f34] hover:bg-[#efe8dc] transition"
+                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs text-[#dfd8ce] hover:bg-white/[0.08] transition"
                             >
                               <span className="truncate">
-                                <span className="font-mono-plaque text-[#9c7338] mr-1.5">
+                                <span className="font-mono-plaque text-[#d8b888] mr-1.5">
                                   {String(f.globalIndex).padStart(2, '0')}
                                 </span>
                                 {f.memory.title}
                               </span>
-                              <span className="text-[10px] text-[#8a7c6d] ml-2 shrink-0">
+                              <span className="text-[10px] text-[#a99f94] ml-2 shrink-0">
                                 {f.memory.memory_date}
                               </span>
                             </button>
@@ -600,22 +577,21 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                   );
                 })}
 
-              {/* Tombol Lompat Langsung ke Golden Sanctuary */}
               <button
                 type="button"
                 onClick={teleportToSanctuary}
-                className="flex w-full items-center justify-between rounded-xl border border-[#dcc8a7] bg-[#f4ecde] px-4 py-3 text-left hover:bg-[#ece0cb] transition"
+                className="flex w-full items-center justify-between rounded-xl bg-[#d8b888]/18 px-4 py-3 text-left hover:bg-[#d8b888]/28 transition"
               >
                 <div>
-                  <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#5c431f]">
-                    <Sparkles className="size-4 text-[#9c7338]" />
+                  <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#f5e3c3]">
+                    <Sparkles className="size-4 text-[#d8b888]" />
                     The Golden Sanctuary (Ruang Akhir)
                   </div>
-                  <div className="text-[11px] text-[#7a6242]">
+                  <div className="text-[11px] text-[#d5c8b4]">
                     Surat Penutup &amp; Buku Tamu Kenangan
                   </div>
                 </div>
-                <span className="text-xs font-semibold text-[#8c6630]">Masuk →</span>
+                <span className="text-xs text-[#f5e3c3]">Masuk →</span>
               </button>
             </div>
           </aside>
