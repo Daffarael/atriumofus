@@ -57,8 +57,8 @@ export function MuseumEnvironment() {
         intensity={2.75}
         color="#ffbe7b"
         castShadow
-        shadow-mapSize-width={quality === 'high' ? 2048 : 1536}
-        shadow-mapSize-height={quality === 'high' ? 2048 : 1536}
+        shadow-mapSize-width={quality === 'high' ? 1536 : 1024}
+        shadow-mapSize-height={quality === 'high' ? 1536 : 1024}
         shadow-radius={3}
         shadow-camera-near={5}
         shadow-camera-far={55}

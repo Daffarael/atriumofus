@@ -1,8 +1,6 @@
 import { Suspense } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 import { AvatarPresenceLayer } from './AvatarPresenceLayer';
 import { DynamicLightPool } from './DynamicLightPool';
@@ -26,7 +24,7 @@ export function MuseumCanvas() {
     <div className="relative w-full h-full select-none touch-none">
       <Canvas
         shadows
-        dpr={quality === 'high' ? [1, 2] : [1, 1.5]}
+        dpr={quality === 'high' ? [1, 1.5] : [1, 1.25]}
         camera={{
           fov: 56,
           near: 0.1,
@@ -34,7 +32,7 @@ export function MuseumCanvas() {
           position: layout.spawnPosition,
         }}
         gl={{
-          antialias: quality !== 'high',
+          antialias: true,
           powerPreference: 'high-performance',
           stencil: false,
           toneMapping: THREE.ACESFilmicToneMapping,
@@ -56,20 +54,6 @@ export function MuseumCanvas() {
           <DynamicLightPool frames={layout.frames} />
           <AvatarPresenceLayer />
           <PlayerRig layout={layout} />
-
-          {quality === 'high' && (
-            <EffectComposer multisampling={4}>
-              <N8AO
-                halfRes
-                aoRadius={0.7}
-                intensity={1.35}
-                distanceFalloff={0.85}
-                quality="medium"
-              />
-              <Bloom mipmapBlur luminanceThreshold={1.12} intensity={0.22} />
-              <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-            </EffectComposer>
-          )}
         </Suspense>
       </Canvas>
       <div

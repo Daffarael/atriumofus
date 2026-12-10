@@ -111,8 +111,8 @@ export function MuseumArchitecture({
             normalScale={new THREE.Vector2(0.45, 0.45)}
             roughnessMap={floorTex.roughnessMap}
             color="#f2eadf"
-            blur={[128, 48]}
-            resolution={512}
+            blur={[64, 24]}
+            resolution={256}
             mixBlur={0.9}
             mixStrength={1.2}
             roughness={0.52}

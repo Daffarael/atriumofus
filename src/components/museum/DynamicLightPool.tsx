@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
 import type { PlacedFrame } from '../../types/museum';
 
-const POOL_SIZE = 4;
+const POOL_SIZE = 2;
 
 /**
  * Dynamic Light Pool: mengelola maksimal 4 lampu SpotLight fisik Three.js nyata
