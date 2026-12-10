@@ -1,9 +1,5 @@
 import { useEffect } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 import { optimizeMediaUrl } from '../../lib/utils';
 
@@ -37,19 +33,19 @@ export function MemoryReaderModal() {
 
   return (
     <div className="fixed inset-x-3 bottom-4 z-30 md:inset-x-auto md:right-5 md:top-1/2 md:-translate-y-1/2 md:bottom-auto md:w-[360px]">
-      <div className="rounded-2xl border border-white/12 bg-zinc-900/90 text-zinc-100 backdrop-blur-xl p-4 sm:p-5 shadow-2xl">
+      <div className="rounded-2xl border border-[#e3d6c3] bg-[#fbf7f0]/96 text-[#3b2d22] backdrop-blur-md p-4 sm:p-5 shadow-2xl">
         {(handHoldState === 'connected' || watchTogetherBy) && (
-          <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] text-emerald-200">
+          <div className="mb-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#f3eadc] px-2.5 py-1 text-[11px] font-medium text-[#7b572f]">
             <span>Melihat bersama {watchTogetherBy || partnerDisplayName}</span>
           </div>
         )}
         <div className="flex items-start justify-between gap-2">
           <div>
-            <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-mono-plaque tabular-nums">
+            <div className="text-[11px] uppercase tracking-wider text-[#8f673a] font-mono-plaque tabular-nums">
               {String(placed.globalIndex).padStart(2, '0')} / {String(total).padStart(2, '0')} •{' '}
               {placed.chapter.title}
             </div>
-            <h2 className="font-serif-editorial mt-1 text-2xl font-semibold text-white leading-tight text-balance">
+            <h2 className="font-serif-editorial mt-1 text-2xl font-semibold text-[#3b2d22] leading-tight text-balance">
               {placed.memory.title}
             </h2>
           </div>
@@ -57,13 +53,13 @@ export function MemoryReaderModal() {
             type="button"
             onClick={() => focusFrame(null)}
             aria-label="Tutup detail foto"
-            className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
+            className="rounded-full p-1.5 text-[#7c6a58] hover:bg-[#f2e9da] hover:text-[#3b2d22] transition"
           >
             <X className="size-4" />
           </button>
         </div>
 
-        <div className="mt-3 overflow-hidden rounded-xl border border-white/10 bg-black/40 max-h-40 sm:max-h-48 flex items-center justify-center">
+        <div className="mt-3 overflow-hidden rounded-xl border border-[#e5dac8] bg-white max-h-40 sm:max-h-48 flex items-center justify-center">
           <img
             src={optimizeMediaUrl(placed.memory.image_url, 800)}
             alt={placed.memory.title}
@@ -72,23 +68,23 @@ export function MemoryReaderModal() {
         </div>
 
         {(placed.memory.memory_date || placed.memory.location) && (
-          <div className="mt-3 flex flex-wrap gap-2 text-xs text-zinc-400">
+          <div className="mt-3 flex flex-wrap gap-2 text-xs text-[#7c6a58]">
             {placed.memory.memory_date && <span>{placed.memory.memory_date}</span>}
             {placed.memory.memory_date && placed.memory.location && <span>•</span>}
             {placed.memory.location && <span>{placed.memory.location}</span>}
           </div>
         )}
 
-        <p className="mt-3 max-h-36 overflow-y-auto pr-1 text-sm leading-relaxed text-zinc-200 text-pretty whitespace-pre-line">
+        <p className="mt-3 max-h-36 overflow-y-auto pr-1 text-sm leading-relaxed text-[#4a392b] text-pretty whitespace-pre-line">
           {placed.memory.description || 'Momen indah tersimpan di galeri kita.'}
         </p>
 
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#ebe0cf] pt-3">
           <button
             type="button"
             onClick={prevFrame}
             disabled={focusedFrameIdx === 0}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-white/10 disabled:opacity-35 transition"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#dfd2be] bg-white px-3 py-1.5 text-xs font-medium text-[#3b2d22] hover:bg-[#f2e9da] disabled:opacity-35 transition"
           >
             <ChevronLeft className="size-4" />
             Sebelumnya
@@ -97,7 +93,7 @@ export function MemoryReaderModal() {
           <button
             type="button"
             onClick={nextFrame}
-            className="inline-flex items-center gap-1 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-200 transition"
+            className="inline-flex items-center gap-1 rounded-lg bg-[#8f673a] px-3 py-1.5 text-xs font-semibold text-[#fffcf7] hover:bg-[#7b572f] transition"
           >
             {focusedFrameIdx === total - 1 ? 'Ruang Akhir' : 'Berikutnya'}
             <ChevronRight className="size-4" />

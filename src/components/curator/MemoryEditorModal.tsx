@@ -3,6 +3,7 @@ import { ImagePlus, Loader2, Star, X } from 'lucide-react';
 import { getMuseumRepository } from '../../lib/repository';
 import { detectImageAspectRatio } from '../../lib/utils';
 import type { Chapter, Memory } from '../../types/museum';
+import { CreamCombobox } from '../ui/CreamCombobox';
 
 interface MemoryEditorModalProps {
   chapters: Chapter[];
@@ -117,25 +118,25 @@ export function MemoryEditorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-2xl border border-white/12 bg-zinc-900 text-zinc-100 shadow-2xl overflow-hidden">
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
-          <h2 className="font-serif-editorial text-2xl font-semibold text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2a2016]/45 backdrop-blur-xs p-4">
+      <div className="flex max-h-[92dvh] w-full max-w-2xl flex-col rounded-2xl border border-[#e3d6c3] bg-[#fffdf9] text-[#3b2d22] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#eee4d5] bg-white px-6 py-4">
+          <h2 className="font-serif-editorial text-2xl font-semibold text-[#3b2d22]">
             {initialMemory ? 'Edit Foto' : 'Tambah Foto'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup form"
-            className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white"
+            className="rounded-full p-1.5 text-[#7c6a58] hover:bg-[#f5ede0] hover:text-[#3b2d22]"
           >
             <X className="size-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="overflow-y-auto p-6 space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-dashed border-white/15 bg-black/25 p-4">
-            <div className="flex h-44 items-center justify-center overflow-hidden rounded-lg bg-black/40 border border-white/10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center rounded-xl border border-dashed border-[#dfd2be] bg-[#faf5ec] p-4">
+            <div className="flex h-44 items-center justify-center overflow-hidden rounded-lg bg-white border border-[#e7dccb]">
               {imageUrl ? (
                 <img
                   src={imageUrl}
@@ -143,12 +144,12 @@ export function MemoryEditorModal({
                   className="max-h-full max-w-full object-contain"
                 />
               ) : (
-                <span className="text-xs text-zinc-500">Pratinjau Foto</span>
+                <span className="text-xs text-[#9c8a76]">Pratinjau Foto</span>
               )}
             </div>
 
             <div className="space-y-3">
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-semibold text-zinc-900 hover:bg-zinc-200 transition">
+              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#8f673a] px-4 py-2.5 text-xs font-semibold text-[#fffcf7] hover:bg-[#7b572f] transition">
                 {uploading ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
@@ -168,14 +169,14 @@ export function MemoryEditorModal({
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 placeholder="Atau tempel URL foto..."
-                className="w-full rounded-lg border border-white/15 bg-black/30 px-3 py-2 text-xs text-white focus:border-white/35 focus:outline-none"
+                className="w-full rounded-xl border border-[#dfd2be] bg-white px-3 py-2 text-xs text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1">
+              <label className="block text-xs font-medium text-[#5c4a39] mb-1">
                 Judul *
               </label>
               <input
@@ -184,31 +185,26 @@ export function MemoryEditorModal({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Judul foto"
-                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
+                className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1">
+              <label className="block text-xs font-medium text-[#5c4a39] mb-1">
                 Bab *
               </label>
-              <select
+              <CreamCombobox
                 value={chapterId}
-                onChange={(e) => setChapterId(e.target.value)}
-                className="w-full rounded-xl border border-white/15 bg-zinc-900 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
-              >
-                {chapters.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
-              </select>
+                onChange={setChapterId}
+                options={chapters.map((c) => ({ value: c.id, label: c.title }))}
+                placeholder="Pilih Bab"
+              />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1">
+              <label className="block text-xs font-medium text-[#5c4a39] mb-1">
                 Tanggal
               </label>
               <input
@@ -216,11 +212,11 @@ export function MemoryEditorModal({
                 value={memoryDate}
                 onChange={(e) => setMemoryDate(e.target.value)}
                 placeholder="14 Nov 2026"
-                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
+                className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1">
+              <label className="block text-xs font-medium text-[#5c4a39] mb-1">
                 Lokasi
               </label>
               <input
@@ -228,11 +224,11 @@ export function MemoryEditorModal({
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Lokasi"
-                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
+                className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-300 mb-1">
+              <label className="block text-xs font-medium text-[#5c4a39] mb-1">
                 Urutan
               </label>
               <input
@@ -240,13 +236,13 @@ export function MemoryEditorModal({
                 min={1}
                 value={sortOrder}
                 onChange={(e) => setSortOrder(Number(e.target.value))}
-                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
+                className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1">
+            <label className="block text-xs font-medium text-[#5c4a39] mb-1">
               Cerita / Catatan
             </label>
             <textarea
@@ -254,39 +250,39 @@ export function MemoryEditorModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Cerita di balik foto ini..."
-              className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-sm text-white focus:border-white/35 focus:outline-none"
+              className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2.5 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
             />
           </div>
 
-          <label className="flex items-center gap-2.5 text-xs text-zinc-300 cursor-pointer">
+          <label className="flex items-center gap-2.5 text-xs text-[#5c4a39] cursor-pointer">
             <input
               type="checkbox"
               checked={isFeatured}
               onChange={(e) => setIsFeatured(e.target.checked)}
-              className="size-4 accent-white"
+              className="size-4 accent-[#8f673a]"
             />
-            <Star className="size-3.5 text-zinc-300" />
+            <Star className="size-3.5 text-[#8f673a]" />
             <span>Sorotan Utama</span>
           </label>
 
           {errorMsg && (
-            <div className="rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-300">
+            <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
               {errorMsg}
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div className="flex justify-end gap-2 pt-2 border-t border-[#eee4d5]">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-white/15 px-4 py-2 text-sm text-zinc-300 hover:bg-white/10 transition"
+              className="rounded-xl border border-[#dfd2be] px-4 py-2 text-sm text-[#5c4a39] hover:bg-[#f5ede0] transition"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={saving || uploading}
-              className="rounded-xl bg-white px-5 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
+              className="rounded-xl bg-[#8f673a] px-5 py-2 text-sm font-semibold text-[#fffcf7] hover:bg-[#7b572f] disabled:opacity-50 transition"
             >
               {saving ? 'Menyimpan...' : 'Simpan'}
             </button>

@@ -37,18 +37,17 @@ export function FinaleLetterModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-white/12 bg-zinc-900/92 text-zinc-100 shadow-2xl backdrop-blur-xl overflow-hidden">
-        {/* Header & Tabs */}
-        <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#2a2016]/45 backdrop-blur-sm p-4">
+      <div className="flex max-h-[88dvh] w-full max-w-2xl flex-col rounded-2xl border border-[#e3d6c3] bg-[#fbf7f0] text-[#3b2d22] shadow-2xl overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#ebe0cf] bg-[#fffdf9] px-5 py-4">
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setTab('letter')}
               className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
                 tab === 'letter'
-                  ? 'bg-white text-zinc-900'
-                  : 'text-zinc-300 hover:bg-white/10'
+                  ? 'bg-[#8f673a] text-[#fffcf7]'
+                  : 'text-[#6f5d4b] hover:bg-[#f2e9da]'
               }`}
             >
               Surat Untuk Kita
@@ -58,8 +57,8 @@ export function FinaleLetterModal() {
               onClick={() => setTab('guestbook')}
               className={`rounded-lg px-3.5 py-1.5 text-xs sm:text-sm font-medium transition ${
                 tab === 'guestbook'
-                  ? 'bg-white text-zinc-900'
-                  : 'text-zinc-300 hover:bg-white/10'
+                  ? 'bg-[#8f673a] text-[#fffcf7]'
+                  : 'text-[#6f5d4b] hover:bg-[#f2e9da]'
               }`}
             >
               Buku Tamu ({guestbook.length})
@@ -69,35 +68,34 @@ export function FinaleLetterModal() {
             type="button"
             onClick={() => setLetterModalOpen(false)}
             aria-label="Tutup surat"
-            className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
+            className="rounded-full p-1.5 text-[#7c6a58] hover:bg-[#f2e9da] hover:text-[#3b2d22] transition"
           >
             <X className="size-5" />
           </button>
         </div>
 
-        {/* Body Content */}
         <div className="overflow-y-auto p-6 sm:p-8">
           {tab === 'letter' ? (
-            <div className="rounded-xl border border-white/10 bg-white/[0.04] p-6 sm:p-8">
-              <p className="text-xs uppercase tracking-widest text-zinc-400">
+            <div className="rounded-xl border border-[#e5dac8] bg-white p-6 sm:p-8">
+              <p className="text-xs uppercase tracking-widest text-[#8f673a]">
                 The Golden Sanctuary • Catatan Penutup
               </p>
-              <h2 className="font-serif-editorial mt-2 text-3xl sm:text-4xl font-semibold text-white text-balance">
+              <h2 className="font-serif-editorial mt-2 text-3xl sm:text-4xl font-semibold text-[#3b2d22] text-balance">
                 {settings.finale_letter_title}
               </h2>
-              <div className="my-4 h-px w-16 bg-white/20" />
-              <p className="whitespace-pre-line text-sm sm:text-base leading-relaxed text-zinc-200 text-pretty">
+              <div className="my-4 h-px w-16 bg-[#dfd2be]" />
+              <p className="whitespace-pre-line text-sm sm:text-base leading-relaxed text-[#4a392b] text-pretty">
                 {settings.finale_letter_body}
               </p>
-              <p className="font-serif-editorial mt-6 text-xl italic text-zinc-300">
-                — {settings.sender_name}
+              <p className="font-serif-editorial mt-6 text-xl italic text-[#7b572f]">
+                {settings.sender_name}
               </p>
 
-              <div className="mt-6 pt-4 border-t border-white/10 flex justify-end">
+              <div className="mt-6 pt-4 border-t border-[#ebe0cf] flex justify-end">
                 <button
                   type="button"
                   onClick={() => setTab('guestbook')}
-                  className="rounded-lg border border-white/15 bg-white/[0.06] px-4 py-2 text-xs sm:text-sm font-medium text-zinc-100 hover:bg-white/12 transition"
+                  className="rounded-lg border border-[#dfd2be] bg-[#faf5ec] px-4 py-2 text-xs sm:text-sm font-medium text-[#3b2d22] hover:bg-[#f0e5d4] transition"
                 >
                   Tulis Balasan di Buku Tamu →
                 </button>
@@ -105,37 +103,37 @@ export function FinaleLetterModal() {
             </div>
           ) : (
             <div className="space-y-6">
-              <form onSubmit={handleSend} className="space-y-3 rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <h3 className="font-serif-editorial text-xl font-semibold text-white">
+              <form onSubmit={handleSend} className="space-y-3 rounded-xl border border-[#e5dac8] bg-white p-4">
+                <h3 className="font-serif-editorial text-xl font-semibold text-[#3b2d22]">
                   Tinggalkan Kesan &amp; Pesanmu
                 </h3>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Dari:</label>
+                  <label className="block text-xs text-[#6f5d4b] mb-1">Dari:</label>
                   <input
                     type="text"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
                     placeholder="Nama kamu..."
-                    className="w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
+                    className="w-full rounded-lg border border-[#dfd2be] bg-[#fbf7f0] px-3 py-2 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-zinc-400 mb-1">Pesan untuk ruang kenangan ini:</label>
+                  <label className="block text-xs text-[#6f5d4b] mb-1">Pesan:</label>
                   <textarea
                     rows={3}
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Tuliskan hal yang paling kamu ingat atau rasakan setelah keliling..."
-                    className="w-full rounded-lg border border-white/15 bg-black/25 px-3 py-2 text-sm text-white focus:border-white/35 focus:outline-none"
+                    placeholder="Tuliskan pesanmu..."
+                    className="w-full rounded-lg border border-[#dfd2be] bg-[#fbf7f0] px-3 py-2 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
                     required
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-emerald-400">{sentNotice}</span>
+                  <span className="text-xs text-emerald-700">{sentNotice}</span>
                   <button
                     type="submit"
                     disabled={sending || !message.trim()}
-                    className="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
+                    className="rounded-lg bg-[#8f673a] px-4 py-2 text-sm font-semibold text-[#fffcf7] hover:bg-[#7b572f] disabled:opacity-50 transition"
                   >
                     {sending ? 'Menyimpan...' : 'Simpan Pesan'}
                   </button>
@@ -143,17 +141,17 @@ export function FinaleLetterModal() {
               </form>
 
               <div className="space-y-3">
-                <h4 className="text-xs uppercase tracking-wider text-zinc-400">
+                <h4 className="text-xs uppercase tracking-wider text-[#7c6a58]">
                   Catatan Tersimpan ({guestbook.length})
                 </h4>
                 {guestbook.map((g) => (
                   <div
                     key={g.id}
-                    className="rounded-xl border border-white/10 bg-white/[0.03] p-4"
+                    className="rounded-xl border border-[#e5dac8] bg-white p-4"
                   >
-                    <div className="flex items-center justify-between text-xs text-zinc-300">
-                      <span className="font-semibold">{g.author_name}</span>
-                      <span className="text-zinc-500">
+                    <div className="flex items-center justify-between text-xs text-[#8f673a]">
+                      <span className="font-semibold text-[#3b2d22]">{g.author_name}</span>
+                      <span className="text-[#8a755f]">
                         {new Date(g.created_at).toLocaleDateString('id-ID', {
                           day: 'numeric',
                           month: 'short',
@@ -161,7 +159,7 @@ export function FinaleLetterModal() {
                         })}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm text-zinc-200 text-pretty whitespace-pre-line">
+                    <p className="mt-1.5 text-sm text-[#4a392b] text-pretty whitespace-pre-line">
                       {g.message}
                     </p>
                   </div>

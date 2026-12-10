@@ -21,11 +21,15 @@
   }
 
   /* Khusus halaman Kurator / Admin agar bisa scroll penuh secara nyaman */
+  html.curator-scroll,
+  html.curator-scroll body,
+  html.curator-scroll #root,
   body.curator-scroll,
   body.curator-scroll #root {
     height: auto;
     min-height: 100dvh;
-    overflow: auto;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 }
 

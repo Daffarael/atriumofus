@@ -82,37 +82,36 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 backdrop-blur-md p-4 overflow-y-auto">
-      <div className="relative w-full max-w-md rounded-2xl border border-white/12 bg-zinc-900/90 p-7 sm:p-9 text-zinc-100 shadow-2xl backdrop-blur-xl">
-        <div className="mx-auto mb-4 h-px w-16 bg-white/25" />
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-[#2a2016]/50 backdrop-blur-md p-4 overflow-y-auto">
+      <div className="relative w-full max-w-md rounded-2xl border border-[#e3d6c3] bg-[#fbf7f0]/96 p-7 sm:p-9 text-[#3b2d22] shadow-2xl">
+        <div className="mx-auto mb-4 h-px w-16 bg-[#c5b093]" />
 
-        <h1 className="font-serif-editorial text-center text-4xl sm:text-5xl font-semibold text-white text-balance">
+        <h1 className="font-serif-editorial text-center text-4xl sm:text-5xl font-semibold text-[#3b2d22] text-balance">
           {settings.exhibition_title}
         </h1>
 
-        <p className="mt-1.5 text-center text-xs sm:text-sm text-zinc-400">
+        <p className="mt-1.5 text-center text-xs sm:text-sm text-[#7c6a58]">
           Dapa &amp; Najemy
         </p>
 
-        {/* Status Kehadiran 2 Slot di Dalam Museum */}
-        <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] p-2.5">
+        <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-xl border border-[#e5dac8] bg-white p-2.5">
           {(['dapa', 'najemy'] as const).map((slotRole) => {
             const occupant = occupiedRoles[slotRole];
             const label = slotRole === 'dapa' ? 'Dapa' : 'Najemy';
             return (
               <div
                 key={slotRole}
-                className="flex items-center justify-between rounded-lg bg-white/[0.04] px-3 py-2 text-xs"
+                className="flex items-center justify-between rounded-lg bg-[#faf5ec] px-3 py-2 text-xs"
               >
-                <span className="font-medium text-zinc-100">{label}</span>
+                <span className="font-medium text-[#3b2d22]">{label}</span>
                 <span
                   className={`inline-flex items-center gap-1.5 text-[11px] ${
-                    occupant ? 'text-emerald-300' : 'text-zinc-500'
+                    occupant ? 'text-emerald-700 font-medium' : 'text-[#9c8a76]'
                   }`}
                 >
                   <span
                     className={`size-2 rounded-full ${
-                      occupant ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-600'
+                      occupant ? 'bg-emerald-500 animate-pulse' : 'bg-[#cbbba6]'
                     }`}
                   />
                   {occupant ? 'Online' : 'Offline'}
@@ -123,16 +122,16 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
         </div>
 
         {kickedReason && (
-          <div className="mt-4 rounded-xl border border-amber-400/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-800">
             {kickedReason}
           </div>
         )}
 
         {needsPasscode ? (
           <form onSubmit={handleUnlock} className="mt-5 space-y-3">
-            <label className="block text-xs font-medium text-zinc-300">
+            <label className="block text-xs font-medium text-[#5c4a39]">
               <span className="inline-flex items-center gap-1.5">
-                <Lock className="size-3.5 text-zinc-400" />
+                <Lock className="size-3.5 text-[#8f673a]" />
                 Kode Masuk
               </span>
             </label>
@@ -142,14 +141,14 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
                   type={showPin ? 'text' : 'password'}
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="Masukkan kode milikmu..."
-                  className="w-full rounded-xl border border-white/15 bg-white/[0.05] px-3.5 py-2.5 pr-10 text-sm text-white placeholder-zinc-500 focus:border-white/35 focus:outline-none"
+                  placeholder="Masukkan kode..."
+                  className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2.5 pr-10 text-sm text-[#3b2d22] placeholder-[#a59481] focus:border-[#8f673a] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPin((v) => !v)}
                   aria-label="Tampilkan atau sembunyikan kode"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8a755f] hover:text-[#3b2d22]"
                 >
                   {showPin ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                 </button>
@@ -157,24 +156,24 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
               <button
                 type="submit"
                 disabled={verifying}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-60 transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#8f673a] px-4 py-2.5 text-sm font-semibold text-[#fffcf7] hover:bg-[#7b572f] disabled:opacity-60 transition"
               >
                 <KeyRound className="size-4" />
                 {verifying ? 'Cek...' : 'Buka'}
               </button>
             </div>
 
-            {pinError && <p className="text-xs text-amber-300">{pinError}</p>}
+            {pinError && <p className="text-xs text-red-600">{pinError}</p>}
 
             {occupiedConflict && (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-                <span>Ingin memindahkan sesi {occupiedConflict.displayName} ke jendela ini?</span>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800">
+                <span>Pindahkan sesi {occupiedConflict.displayName} ke jendela ini?</span>
                 <button
                   type="button"
                   onClick={handleForceTakeover}
-                  className="shrink-0 rounded-md bg-amber-400/20 px-3 py-1.5 font-medium text-amber-100 hover:bg-amber-400/35"
+                  className="shrink-0 rounded-md bg-amber-600 px-3 py-1.5 font-medium text-white hover:bg-amber-700"
                 >
-                  Ambil Alih Sesi
+                  Ambil Alih
                 </button>
               </div>
             )}
@@ -184,14 +183,14 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
                 <button
                   type="button"
                   onClick={() => setPinInput(localDapaCode)}
-                  className="rounded border border-white/15 bg-white/[0.05] px-2.5 py-0.5 font-mono text-zinc-300 hover:bg-white/10 transition"
+                  className="rounded border border-[#dfd2be] bg-white px-2.5 py-0.5 font-mono text-[#6e4c26] hover:bg-[#f2e9da] transition"
                 >
                   Dapa
                 </button>
                 <button
                   type="button"
                   onClick={() => setPinInput(localNajemyCode)}
-                  className="rounded border border-white/15 bg-white/[0.05] px-2.5 py-0.5 font-mono text-zinc-300 hover:bg-white/10 transition"
+                  className="rounded border border-[#dfd2be] bg-white px-2.5 py-0.5 font-mono text-[#6e4c26] hover:bg-[#f2e9da] transition"
                 >
                   Najemy
                 </button>
@@ -200,14 +199,14 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
           </form>
         ) : (
           <div className="mt-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dac8] bg-white px-4 py-3">
               <div className="flex items-center gap-2.5">
-                <UserCheck className="size-4 text-zinc-300" />
+                <UserCheck className="size-4 text-[#8f673a]" />
                 <div>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-semibold text-[#3b2d22]">
                     Selamat Datang, {activeDisplayName}
                   </p>
-                  <p className="text-xs text-zinc-400">
+                  <p className="text-xs text-[#7c6a58]">
                     {partnerActive
                       ? `${partnerActive.displayName} sudah berada di dalam.`
                       : `${partnerRole === 'dapa' ? 'Dapa' : 'Najemy'} belum masuk.`}
@@ -217,7 +216,7 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
               <button
                 type="button"
                 onClick={switchAccountGate}
-                className="text-xs text-zinc-400 underline-offset-2 hover:text-white hover:underline"
+                className="text-xs text-[#8f673a] underline-offset-2 hover:underline"
               >
                 Ganti Kode
               </button>
@@ -226,7 +225,7 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
             <button
               type="button"
               onClick={enterMuseum}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-5 py-3.5 text-base font-semibold text-zinc-900 shadow-lg hover:bg-zinc-200 active:scale-[0.99] transition"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8f673a] px-5 py-3.5 text-base font-semibold text-[#fffcf7] shadow-md hover:bg-[#7b572f] active:scale-[0.99] transition"
             >
               <span>
                 {partnerActive ? `Temui ${partnerActive.displayName} di Museum` : 'Masuk ke Museum'}
@@ -236,13 +235,13 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
           </div>
         )}
 
-        <div className="mt-5 flex justify-end border-t border-white/10 pt-3.5 text-xs">
+        <div className="mt-5 flex justify-end border-t border-[#ebe0cf] pt-3.5 text-xs">
           <button
             type="button"
             onClick={onOpenCurator}
-            className="text-zinc-400 hover:text-white hover:underline transition"
+            className="text-[#7c6a58] hover:text-[#3b2d22] hover:underline transition"
           >
-            Editor Kenangan →
+            Editor Autrium of Us →
           </button>
         </div>
       </div>

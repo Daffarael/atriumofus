@@ -46,7 +46,7 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
 
   if (checking) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-zinc-950 text-sm text-zinc-400">
+      <div className="flex min-h-dvh items-center justify-center bg-[#f6f0e6] text-sm text-[#7c6a58]">
         Memeriksa sesi...
       </div>
     );
@@ -57,24 +57,24 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-zinc-950 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-white/12 bg-zinc-900/90 p-7 text-zinc-100 shadow-2xl">
+    <div className="flex min-h-dvh items-center justify-center bg-[#f6f0e6] p-4">
+      <div className="w-full max-w-md rounded-2xl border border-[#e3d6c3] bg-[#fffdf9] p-7 text-[#3b2d22] shadow-xl">
         <button
           type="button"
           onClick={onBackToMuseum}
-          className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7c6a58] hover:text-[#3b2d22] transition"
         >
           <ArrowLeft className="size-3.5" />
           Kembali ke Museum
         </button>
 
-        <h1 className="font-serif-editorial mt-4 text-3xl font-semibold text-white">
-          Editor Kenangan
+        <h1 className="font-serif-editorial mt-4 text-3xl font-semibold text-[#3b2d22]">
+          Editor Autrium of Us
         </h1>
 
         <form onSubmit={handleLogin} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#5c4a39] mb-1.5">
               Username
             </label>
             <input
@@ -84,12 +84,12 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
               value={usernameInput}
               onChange={(e) => setUsernameInput(e.target.value)}
               placeholder="dapanajemy"
-              className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 text-sm text-white focus:border-white/35 focus:outline-none"
+              className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2.5 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+            <label className="block text-xs font-medium text-[#5c4a39] mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -100,14 +100,14 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
                 value={passwordInput}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder="Password..."
-                className="w-full rounded-xl border border-white/15 bg-black/30 px-3.5 py-2.5 pr-10 text-sm text-white focus:border-white/35 focus:outline-none"
+                className="w-full rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2.5 pr-10 text-sm text-[#3b2d22] focus:border-[#8f673a] focus:outline-none"
               />
-              <Lock className="size-4 text-zinc-500 absolute right-3.5 top-3" />
+              <Lock className="size-4 text-[#9a8772] absolute right-3.5 top-3" />
             </div>
           </div>
 
           {errorMsg && (
-            <div className="rounded-lg border border-red-500/40 bg-red-950/30 px-3 py-2 text-xs text-red-300">
+            <div className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
               {errorMsg}
             </div>
           )}
@@ -115,7 +115,7 @@ export function CuratorAuthGate({ onBackToMuseum, children }: CuratorAuthGatePro
           <button
             type="submit"
             disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-200 disabled:opacity-50 transition"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8f673a] px-4 py-3 text-sm font-semibold text-[#fffcf7] hover:bg-[#7b572f] disabled:opacity-50 transition"
           >
             <KeyRound className="size-4" />
             {submitting ? 'Memeriksa...' : 'Masuk'}

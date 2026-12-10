@@ -294,7 +294,7 @@ export function MuseumArchitecture({
             anchorX="center"
             anchorY="top"
           >
-            {`Dapa & ${settings.recipient_name} — ${settings.exhibition_subtitle}`}
+            {`Dapa & ${settings.recipient_name} • ${settings.exhibition_subtitle}`}
           </Text>
           <Text
             position={[0, 0.03, 0.027]}

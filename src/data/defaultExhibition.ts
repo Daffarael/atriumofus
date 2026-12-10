@@ -13,7 +13,7 @@ export const DEFAULT_EXHIBITION: ExhibitionBundle = {
     finale_letter_body:
       'Hai Najemy,\n\nTerima kasih sudah menjadi rumah paling tenang di setiap hari yang ramai, dan menjadi teman paling hangat di setiap perjalanan.\n\nRuang ini mungkin baru berisi beberapa kepingan awal, karena sebagian besar cerita terbaik kita masih menunggu untuk dijalani bersama.\n\nSemoga kita selalu punya waktu untuk berhenti sebentar, melihat ke belakang dengan senyum, lalu melangkah lagi bersama ke depan.',
     audio_url: '/audio/romansa-ke-masa-depan.mp3',
-    audio_title: 'Glenn Fredly — "Romansa Ke Masa Depan"',
+    audio_title: 'Glenn Fredly - "Romansa Ke Masa Depan"',
     visitor_passcode: null,
     dapa_access_code: 'DAPA01',
     najemy_access_code: 'NAJEMY02',
@@ -22,19 +22,19 @@ export const DEFAULT_EXHIBITION: ExhibitionBundle = {
   chapters: [
     {
       id: 'ch-1',
-      title: 'Bab I — Awal Cerita',
+      title: 'Bab I: Awal Cerita',
       subtitle: 'Ketika percakapan sederhana mulai terasa berarti',
       sort_order: 1,
     },
     {
       id: 'ch-2',
-      title: 'Bab II — Perjalanan & Senja',
+      title: 'Bab II: Perjalanan & Senja',
       subtitle: 'Jejak langkah, jalan jauh, dan langit sore yang kita saksikan bersama',
       sort_order: 2,
     },
     {
       id: 'ch-3',
-      title: 'Bab III — Hal-Hal Kecil Tentang Kita',
+      title: 'Bab III: Hal-Hal Kecil Tentang Kita',
       subtitle: 'Detail sederhana sehari-hari yang selalu ingin diulang',
       sort_order: 3,
     },

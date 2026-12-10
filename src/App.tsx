@@ -38,6 +38,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.classList.toggle('curator-scroll', isCurator);
     document.body.classList.toggle('curator-scroll', isCurator);
   }, [isCurator]);
 
