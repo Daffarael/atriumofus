@@ -60,6 +60,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   const isGuidedTour = useMuseumStore((s) => s.isGuidedTour);
   const letterModalOpen = useMuseumStore((s) => s.letterModalOpen);
   const chapterDrawerOpen = useMuseumStore((s) => s.chapterDrawerOpen);
+  const helpModalOpen = useMuseumStore((s) => s.helpModalOpen);
   const teleportCommand = useMuseumStore((s) => s.teleportCommand);
   const nextFrame = useMuseumStore((s) => s.nextFrame);
   const setPlayerTelemetry = useMuseumStore((s) => s.setPlayerTelemetry);
@@ -67,7 +68,11 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   const setPartnerDistance = useMuseumStore((s) => s.setPartnerDistance);
 
   const canWalkFree =
-    hasEntered && focusedFrameIdx === null && !letterModalOpen && !chapterDrawerOpen;
+    hasEntered &&
+    focusedFrameIdx === null &&
+    !letterModalOpen &&
+    !chapterDrawerOpen &&
+    !helpModalOpen;
   const keysRef = useKeyboardControls(canWalkFree);
 
   // Posisi berdiri & orientasi pandang independen dari kamera fokus
