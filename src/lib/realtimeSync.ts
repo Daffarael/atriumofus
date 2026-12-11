@@ -15,6 +15,7 @@ export interface RealtimeCallbacks {
   onPresenceChange: (occupied: Map<CoupleRole, { sessionId: string; displayName: string; chapterTitle: string }>) => void;
   onPartnerPose: (pose: PartnerPresenceState) => void;
   onEvent: (fromRole: CoupleRole, type: RealtimeEventType, payload: Record<string, any>) => void;
+  onChannelReady?: () => void;
 }
 
 interface LocalBroadcastMessage {
@@ -52,6 +53,7 @@ export class MuseumRealtimeManager {
   } | null = null;
   private lastPoseSentAt = 0;
   private initialized = false;
+  private supaSubscribed = false;
   private supabase: SupabaseClient | null = null;
   private myObserverId = `obs-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -179,11 +181,12 @@ export class MuseumRealtimeManager {
     if (!this.supabase) return;
     const ch = this.supabase.channel(CHANNEL_NAME, {
       config: {
-        presence: { key: 'gallery-visitors' },
+        presence: { key: this.myObserverId },
         broadcast: { self: false },
       },
     });
     this.supaChannel = ch;
+    this.supaSubscribed = false;
 
     ch.on('presence', { event: 'sync' }, () => {
       const state = ch.presenceState<{
@@ -225,7 +228,22 @@ export class MuseumRealtimeManager {
       this.callbacks.onEvent(fromRole, type, data || {});
     });
 
-    ch.subscribe();
+    ch.subscribe(async (status) => {
+      this.supaSubscribed = status === 'SUBSCRIBED';
+      if (status === 'SUBSCRIBED') {
+        if (this.mySession) {
+          await ch
+            .track({
+              role: this.mySession.role,
+              sessionId: this.mySession.sessionId,
+              displayName: this.mySession.displayName,
+              chapterTitle: this.mySession.chapterTitle,
+            })
+            .catch(() => {});
+        }
+        this.callbacks.onChannelReady?.();
+      }
+    });
   }
 
   async enterRoom(session: {
@@ -254,13 +272,15 @@ export class MuseumRealtimeManager {
       } satisfies LocalBroadcastMessage);
     }
 
-    if (this.supaChannel) {
-      await this.supaChannel.track({
-        role: session.role,
-        sessionId: session.sessionId,
-        displayName: session.displayName,
-        chapterTitle: session.chapterTitle,
-      });
+    if (this.supaChannel && this.supaSubscribed) {
+      await this.supaChannel
+        .track({
+          role: session.role,
+          sessionId: session.sessionId,
+          displayName: session.displayName,
+          chapterTitle: session.chapterTitle,
+        })
+        .catch(() => {});
     }
   }
 
@@ -268,7 +288,7 @@ export class MuseumRealtimeManager {
     if (!this.mySession) return;
     if (this.mySession.chapterTitle === chapterTitle) return;
     this.mySession.chapterTitle = chapterTitle;
-    if (this.supaChannel) {
+    if (this.supaChannel && this.supaSubscribed) {
       this.supaChannel
         .track({
           role: this.mySession.role,
@@ -280,9 +300,9 @@ export class MuseumRealtimeManager {
     }
   }
 
-  sendPose(pose: PartnerPresenceState) {
+  sendPose(pose: PartnerPresenceState, force = false) {
     const now = performance.now();
-    if (now - this.lastPoseSentAt < 45) return;
+    if (!force && now - this.lastPoseSentAt < 45) return;
     this.lastPoseSentAt = now;
 
     if (this.localChannel) {
@@ -292,7 +312,7 @@ export class MuseumRealtimeManager {
         pose,
       } satisfies LocalBroadcastMessage);
     }
-    if (this.supaChannel) {
+    if (this.supaChannel && this.supaSubscribed) {
       this.supaChannel
         .send({
           type: 'broadcast',
@@ -364,6 +384,7 @@ export class MuseumRealtimeManager {
       this.supabase.removeChannel(this.supaChannel).catch(() => {});
       this.supaChannel = null;
     }
+    this.supaSubscribed = false;
     this.initialized = false;
   }
 }

@@ -12,6 +12,7 @@ interface CoupleAvatarRigProps {
   isLocalPlayer: boolean;
   visible: boolean;
   poseSource: () => LiveAvatarPose | null;
+  poseReady?: boolean;
   handTarget?: THREE.Vector3 | null;
   handHoldActive: boolean;
   showLabel?: boolean;
@@ -86,6 +87,7 @@ export function CoupleAvatarRig({
   isLocalPlayer,
   visible,
   poseSource,
+  poseReady = true,
   handTarget,
   handHoldActive,
   showLabel = false,
@@ -195,6 +197,7 @@ export function CoupleAvatarRig({
   }, [clonedScene, idleGltf.animations, walkGltf.animations]);
 
   useEffect(() => {
+    animSetup.mixer.update(0.016);
     return () => {
       animSetup.mixer.stopAllAction();
     };
@@ -203,7 +206,16 @@ export function CoupleAvatarRig({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const pose = poseSource();
-    if (!pose || !rootGroupRef.current) return;
+    if (!rootGroupRef.current) return;
+
+    if (!pose) {
+      initializedPosRef.current = false;
+      rootGroupRef.current.visible = false;
+      animSetup.mixer.update(dt);
+      return;
+    }
+
+    rootGroupRef.current.visible = visible;
 
     const targetModelYaw = pose.yaw + Math.PI;
     if (!initializedPosRef.current) {
@@ -337,12 +349,14 @@ export function CoupleAvatarRig({
     }
   });
 
+  const isShown = visible && poseReady;
+
   return (
-    <group ref={rootGroupRef} visible={visible}>
+    <group ref={rootGroupRef} visible={isShown}>
       <primitive object={clonedScene} />
 
       {/* Awan Pesan Lucu di Atas Kepala Avatar Saat Genggaman Dilepas Duluan */}
-      {cloudText && visible && (
+      {cloudText && isShown && (
         <Html position={[0, 1.98, 0]} center>
           <div className="pointer-events-none select-none flex flex-col items-center animate-bounce">
             <div className="relative max-w-[230px] rounded-[28px] border border-[#e3d6c3] bg-[#fffdf9] px-4 py-2.5 text-center text-xs font-medium leading-snug text-[#3b2d22] shadow-xl">
@@ -360,7 +374,7 @@ export function CoupleAvatarRig({
       )}
 
       {/* Nama tipis elegan di atas kepala pasangan */}
-      {showLabel && visible && (
+      {showLabel && isShown && (
         <Html position={[0, 1.73, 0]} center>
           <div className="pointer-events-none select-none whitespace-nowrap rounded-full border border-[#e3d6c3]/60 bg-[#3b2d22]/85 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#faf6ef] shadow-md backdrop-blur-sm">
             {displayName}

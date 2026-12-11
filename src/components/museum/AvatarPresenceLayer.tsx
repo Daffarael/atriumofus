@@ -22,6 +22,7 @@ export function AvatarPresenceLayer() {
   const activeRole = useMuseumStore((s) => s.activeRole);
   const activeDisplayName = useMuseumStore((s) => s.activeDisplayName);
   const partnerOnline = useMuseumStore((s) => s.partnerOnline);
+  const partnerPoseReady = useMuseumStore((s) => s.partnerPoseReady);
   const partnerDisplayName = useMuseumStore((s) => s.partnerDisplayName);
   const viewMode = useMuseumStore((s) => s.viewMode);
   const focusedFrameIdx = useMuseumStore((s) => s.focusedFrameIdx);
@@ -113,6 +114,7 @@ export function AvatarPresenceLayer() {
           isLocalPlayer={false}
           visible={focusedFrameIdx === null}
           poseSource={() => livePoseRegistry.remote}
+          poseReady={partnerPoseReady}
           handTarget={isHolding ? livePoseRegistry.handMeetPoint : null}
           handHoldActive={isHolding}
           showLabel

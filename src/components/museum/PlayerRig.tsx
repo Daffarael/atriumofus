@@ -124,7 +124,35 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     euler.set(pitchRef.current, yawRef.current, 0, 'YXZ');
     camera.quaternion.setFromEuler(euler);
     setPlayerTelemetry(standPos.current.z);
-  }, [teleportCommand, camera, euler, setPlayerTelemetry]);
+
+    const syncStaticPose = (force = false) => {
+      livePoseRegistry.local = {
+        x: standPos.current.x,
+        y: 0,
+        z: standPos.current.z,
+        yaw: avatarYawRef.current,
+        isMoving: false,
+        walkingSpeed: 0,
+        isHoldingHands: useMuseumStore.getState().handHoldState === 'connected',
+        isLeading: false,
+        updatedAt: Date.now(),
+      };
+      publishLocalPose(
+        {
+          x: standPos.current.x,
+          y: 0,
+          z: standPos.current.z,
+          yaw: avatarYawRef.current,
+          isMoving: false,
+          walkingSpeed: 0,
+          isLeading: false,
+        },
+        force
+      );
+    };
+
+    syncStaticPose(true);
+  }, [teleportCommand, camera, euler, setPlayerTelemetry, publishLocalPose]);
 
   // Timer otomatis untuk mode Guided Tour
   useEffect(() => {
@@ -215,6 +243,33 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
 
+    const emitIdleHeartbeat = (elapsed: number, interval: number) => {
+      wasMovingRef.current = false;
+      livePoseRegistry.local = {
+        x: standPos.current.x,
+        y: 0,
+        z: standPos.current.z,
+        yaw: avatarYawRef.current,
+        isMoving: false,
+        walkingSpeed: 0,
+        isHoldingHands: handHoldState === 'connected',
+        isLeading: false,
+        updatedAt: Date.now(),
+      };
+      if (hasEntered && elapsed - lastPoseHeartbeatRef.current > interval) {
+        lastPoseHeartbeatRef.current = elapsed;
+        publishLocalPose({
+          x: standPos.current.x,
+          y: 0,
+          z: standPos.current.z,
+          yaw: avatarYawRef.current,
+          isMoving: false,
+          walkingSpeed: 0,
+          isLeading: false,
+        });
+      }
+    };
+
     // 1. Jika sedang memfokuskan foto (Focus Inspect / Guided Tour)
     if (focusedFrameIdx !== null && layout.frames[focusedFrameIdx]) {
       if (!wasFocusedRef.current && document.pointerLockElement) {
@@ -239,17 +294,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       avatarYawRef.current = yawRef.current;
       pitchRef.current = 0;
 
-      livePoseRegistry.local = {
-        x: standPos.current.x,
-        y: 0,
-        z: standPos.current.z,
-        yaw: avatarYawRef.current,
-        isMoving: false,
-        walkingSpeed: 0,
-        isHoldingHands: handHoldState === 'connected',
-        isLeading: false,
-        updatedAt: Date.now(),
-      };
+      emitIdleHeartbeat(state.clock.elapsedTime, 0.35);
       return;
     }
 
@@ -258,7 +303,10 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       camPosSmoothRef.current.copy(camera.position);
     }
 
-    if (!canWalkFree) return;
+    if (!canWalkFree) {
+      emitIdleHeartbeat(state.clock.elapsedTime, 0.45);
+      return;
+    }
 
     // 2. Hitung rotasi pandangan kamera (Panah) & vektor gerak berjalan (WASD)
     const keys = keysRef.current;

@@ -53,7 +53,9 @@ export function MuseumCanvas() {
           />
           <DynamicLightPool frames={layout.frames} />
           <PlayerRig layout={layout} />
-          <AvatarPresenceLayer />
+          <Suspense fallback={null}>
+            <AvatarPresenceLayer />
+          </Suspense>
         </Suspense>
       </Canvas>
       <div

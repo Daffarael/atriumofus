@@ -44,6 +44,7 @@ interface MuseumStoreState {
   kickedReason: string | null;
   occupiedRoles: Record<CoupleRole, { sessionId: string; displayName: string; chapterTitle: string } | null>;
   partnerOnline: boolean;
+  partnerPoseReady: boolean;
   partnerDisplayName: string;
   partnerChapterTitle: string;
   partnerDistance: number | null;
@@ -92,15 +93,18 @@ interface MuseumStoreState {
   clearReleaseCloudNotice: () => void;
   teleportToPartner: () => void;
   setPartnerDistance: (d: number | null) => void;
-  publishLocalPose: (pose: {
-    x: number;
-    y: number;
-    z: number;
-    yaw: number;
-    isMoving: boolean;
-    walkingSpeed: number;
-    isLeading: boolean;
-  }) => void;
+  publishLocalPose: (
+    pose: {
+      x: number;
+      y: number;
+      z: number;
+      yaw: number;
+      isMoving: boolean;
+      walkingSpeed: number;
+      isLeading: boolean;
+    },
+    force?: boolean
+  ) => void;
   focusFrame: (idx: number | null, fromRemoteSync?: boolean) => void;
   nextFrame: () => void;
   prevFrame: () => void;
@@ -175,12 +179,14 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
       if (!partnerInfo && wasOnline) {
         livePoseRegistry.remote = null;
+        livePoseRegistry.renderedRemote = null;
         livePoseRegistry.handMeetActive = false;
       }
 
       set({
         occupiedRoles: nextOccupied,
         partnerOnline: Boolean(partnerInfo),
+        partnerPoseReady: partnerInfo ? get().partnerPoseReady : false,
         partnerDisplayName: partnerInfo?.displayName || (partnerRole === 'dapa' ? 'Dapa' : 'Najemy'),
         partnerChapterTitle: partnerInfo?.chapterTitle || '',
         ...(partnerInfo
@@ -191,6 +197,22 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
               watchTogetherBy: null,
             }),
       });
+
+      if (!wasOnline && Boolean(partnerInfo) && get().hasEntered) {
+        const loc = livePoseRegistry.local;
+        get().publishLocalPose(
+          {
+            x: loc.x,
+            y: loc.y,
+            z: loc.z,
+            yaw: loc.yaw,
+            isMoving: loc.isMoving,
+            walkingSpeed: loc.walkingSpeed,
+            isLeading: loc.isLeading,
+          },
+          true
+        );
+      }
     },
 
     onPartnerPose: (pose: PartnerPresenceState) => {
@@ -211,14 +233,36 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
       const cur = get();
       if (
+        !cur.partnerOnline ||
+        !cur.partnerPoseReady ||
         cur.partnerChapterTitle !== pose.chapterTitle ||
         cur.partnerDisplayName !== pose.displayName
       ) {
         set({
           partnerOnline: true,
+          partnerPoseReady: true,
           partnerChapterTitle: pose.chapterTitle,
           partnerDisplayName: pose.displayName,
         });
+      }
+    },
+
+    onChannelReady: () => {
+      const st = get();
+      if (st.hasEntered && st.activeRole) {
+        const loc = livePoseRegistry.local;
+        st.publishLocalPose(
+          {
+            x: loc.x,
+            y: loc.y,
+            z: loc.z,
+            yaw: loc.yaw,
+            isMoving: loc.isMoving,
+            walkingSpeed: loc.walkingSpeed,
+            isLeading: loc.isLeading,
+          },
+          true
+        );
       }
     },
 
@@ -302,6 +346,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   kickedReason: null,
   occupiedRoles: { dapa: null, najemy: null },
   partnerOnline: false,
+  partnerPoseReady: false,
   partnerDisplayName: 'Najemy',
   partnerChapterTitle: '',
   partnerDistance: null,
@@ -436,8 +481,18 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
 
     // Spawn agak berdampingan kalau masuk berdua agar tidak bertumpuk tepat di satu titik
     const spawnX = activeRole === 'dapa' ? -0.55 : 0.55;
-    livePoseRegistry.local.x = spawnX;
-    livePoseRegistry.local.z = 2.4;
+    livePoseRegistry.local = {
+      x: spawnX,
+      y: 0,
+      z: 2.4,
+      yaw: 0,
+      isMoving: false,
+      walkingSpeed: 0,
+      isHoldingHands: false,
+      isLeading: false,
+      updatedAt: Date.now(),
+    };
+    livePoseRegistry.renderedLocal = { x: spawnX, z: 2.4, yaw: 0 };
 
     set({
       hasEntered: true,
@@ -448,11 +503,25 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
         nonce: Date.now(),
       },
     });
+
+    get().publishLocalPose(
+      {
+        x: spawnX,
+        y: 0,
+        z: 2.4,
+        yaw: 0,
+        isMoving: false,
+        walkingSpeed: 0,
+        isLeading: false,
+      },
+      true
+    );
   },
 
   switchAccountGate: () => {
     realtimeMgr?.leaveRoom();
     livePoseRegistry.remote = null;
+    livePoseRegistry.renderedRemote = null;
     livePoseRegistry.handMeetActive = false;
     set({
       hasEntered: false,
@@ -460,6 +529,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       activeRole: null,
       handHoldState: 'none',
       partnerOnline: false,
+      partnerPoseReady: false,
       partnerDistance: null,
       focusedFrameIdx: null,
       watchTogetherBy: null,
@@ -527,7 +597,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     }
   },
 
-  publishLocalPose: (pose) => {
+  publishLocalPose: (pose, force = false) => {
     const { activeRole, activeDisplayName, sessionId, bundle, currentChapterId, focusedFrameIdx, handHoldState } =
       get();
     if (!activeRole || !realtimeMgr) return;
@@ -537,23 +607,26 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       (currentChapterId === 'golden-sanctuary' ? 'The Golden Sanctuary' : 'Foyer Pembuka');
 
     realtimeMgr.updateChapterPresence(chapterTitle);
-    realtimeMgr.sendPose({
-      role: activeRole,
-      displayName: activeDisplayName,
-      sessionId,
-      x: Number(pose.x.toFixed(3)),
-      y: Number(pose.y.toFixed(3)),
-      z: Number(pose.z.toFixed(3)),
-      yaw: Number(pose.yaw.toFixed(4)),
-      isMoving: pose.isMoving,
-      walkingSpeed: pose.walkingSpeed,
-      chapterTitle,
-      focusedFrameIdx,
-      isHoldingHands: handHoldState === 'connected',
-      isLeading: pose.isLeading,
-      partnerRole: activeRole === 'dapa' ? 'najemy' : 'dapa',
-      updatedAt: Date.now(),
-    });
+    realtimeMgr.sendPose(
+      {
+        role: activeRole,
+        displayName: activeDisplayName,
+        sessionId,
+        x: Number(pose.x.toFixed(3)),
+        y: Number(pose.y.toFixed(3)),
+        z: Number(pose.z.toFixed(3)),
+        yaw: Number(pose.yaw.toFixed(4)),
+        isMoving: pose.isMoving,
+        walkingSpeed: pose.walkingSpeed,
+        chapterTitle,
+        focusedFrameIdx,
+        isHoldingHands: handHoldState === 'connected',
+        isLeading: pose.isLeading,
+        partnerRole: activeRole === 'dapa' ? 'najemy' : 'dapa',
+        updatedAt: Date.now(),
+      },
+      force
+    );
   },
 
   focusFrame: (idx, fromRemoteSync = false) => {
