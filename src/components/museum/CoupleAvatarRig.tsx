@@ -435,14 +435,15 @@ export function CoupleAvatarRig({
       }
       vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
 
-      // Pusat telapak masing-masing terpisah ~2.4 cm agar kulit saling menempel pas tanpa tembus
+      // Jarak telapak mengikuti ketebalan mesh riil (~3.1 cm Dapa + ~2.2 cm Najemy) agar kulit menempel rapat tanpa tembus
       vPalm
         .copy(handTarget)
-        .addScaledVector(vPalmZ, -0.012)
-        .addScaledVector(vRight, 0.006 * sideSign);
+        .addScaledVector(vPalmZ, isDapa ? -0.029 : -0.027)
+        .addScaledVector(vRight, 0.018 * sideSign)
+        .addScaledVector(vUp, isDapa ? 0 : -0.004);
 
       // Pergelangan tangan tepat di atas pangkal telapak mengikuti arah lengan bawah
-      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.048 : 0.046));
+      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.048 : 0.044));
 
       // Ukur panjang lengan riil dari pose animasi saat ini lalu hitung siku dengan 2-Bone IK
       bones.arm.getWorldPosition(vA);
@@ -506,27 +507,45 @@ export function CoupleAvatarRig({
         q2
       );
 
-      // Rapikan jari ke dalam (adduksi ringan) dan tekuk melingkar memeluk punggung tangan pasangan
-      const adduct = (isDapa ? 0.065 : -0.065) * blend;
+      // Rapikan jari ke dalam (adduksi ringan) dan tekuk melingkar pas di luar punggung tangan pasangan
+      const adduct = (isDapa ? 0.045 : -0.045) * blend;
       if (bones.index1) bones.index1.rotateZ(adduct);
       if (bones.pinky1) bones.pinky1.rotateZ(-adduct);
 
-      for (const b of bones.proximalBones) b.rotateX(0.68 * blend);
-      for (const b of bones.middleBones) b.rotateX(1.06 * blend);
-      for (const b of bones.distalBones) b.rotateX(0.84 * blend);
+      const proxAngle = (isDapa ? 0.3 : 0.24) * blend;
+      const midAngle = (isDapa ? 0.68 : 0.56) * blend;
+      const distAngle = (isDapa ? 0.58 : 0.48) * blend;
+
+      for (const b of bones.proximalBones) b.rotateX(proxAngle);
+      for (const b of bones.middleBones) b.rotateX(midAngle);
+      for (const b of bones.distalBones) b.rotateX(distAngle);
 
       const tSign = isDapa ? 1 : -1;
-      if (bones.thumb1) {
-        bones.thumb1.rotateZ(0.52 * tSign * blend);
-        bones.thumb1.rotateX(0.26 * blend);
-      }
-      if (bones.thumb2) {
-        bones.thumb2.rotateZ(0.28 * tSign * blend);
-        bones.thumb2.rotateX(0.4 * blend);
-      }
-      if (bones.thumb3) {
-        bones.thumb3.rotateZ(0.14 * tSign * blend);
-        bones.thumb3.rotateX(0.3 * blend);
+      if (isDapa) {
+        if (bones.thumb1) {
+          bones.thumb1.rotateZ(0.28 * tSign * blend);
+          bones.thumb1.rotateX(0.12 * blend);
+        }
+        if (bones.thumb2) {
+          bones.thumb2.rotateZ(0.14 * tSign * blend);
+          bones.thumb2.rotateX(0.2 * blend);
+        }
+        if (bones.thumb3) {
+          bones.thumb3.rotateZ(0.05 * tSign * blend);
+          bones.thumb3.rotateX(0.14 * blend);
+        }
+      } else {
+        // Ibu jari Najemy beristirahat lembut di tepi atas-luar genggaman agar tidak menembus buku jari Dapa
+        if (bones.thumb1) {
+          bones.thumb1.rotateZ(-0.04 * tSign * blend);
+          bones.thumb1.rotateX(-0.08 * blend);
+        }
+        if (bones.thumb2) {
+          bones.thumb2.rotateX(0.02 * blend);
+        }
+        if (bones.thumb3) {
+          bones.thumb3.rotateX(0.04 * blend);
+        }
       }
     }
   });
