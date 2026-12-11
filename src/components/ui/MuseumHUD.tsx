@@ -38,6 +38,7 @@ export function MuseumHUD() {
   const chapterDrawerOpen = useMuseumStore((s) => s.chapterDrawerOpen);
   const letterModalOpen = useMuseumStore((s) => s.letterModalOpen);
   const helpModalOpen = useMuseumStore((s) => s.helpModalOpen);
+  const releaseCloudNotice = useMuseumStore((s) => s.releaseCloudNotice);
 
   const audioPlaying = useMuseumStore((s) => s.audioPlaying);
   const audioMuted = useMuseumStore((s) => s.audioMuted);
@@ -52,6 +53,7 @@ export function MuseumHUD() {
   const setLetterModalOpen = useMuseumStore((s) => s.setLetterModalOpen);
   const setChapterDrawerOpen = useMuseumStore((s) => s.setChapterDrawerOpen);
   const setHelpModalOpen = useMuseumStore((s) => s.setHelpModalOpen);
+  const clearReleaseCloudNotice = useMuseumStore((s) => s.clearReleaseCloudNotice);
   const teleportToChapter = useMuseumStore((s) => s.teleportToChapter);
   const teleportToSanctuary = useMuseumStore((s) => s.teleportToSanctuary);
   const focusFrame = useMuseumStore((s) => s.focusFrame);
@@ -79,6 +81,14 @@ export function MuseumHUD() {
       el.pause();
     }
   }, [audioUrl, audioPlaying, audioMuted, audioVolume, setAudioPlaying]);
+
+  useEffect(() => {
+    if (!releaseCloudNotice) return;
+    const timer = window.setTimeout(() => {
+      clearReleaseCloudNotice();
+    }, 8000);
+    return () => window.clearTimeout(timer);
+  }, [releaseCloudNotice, clearReleaseCloudNotice]);
 
   useEffect(() => {
     if (!hasEntered) return;
@@ -214,6 +224,22 @@ export function MuseumHUD() {
           )}
         </button>
       </div>
+
+      {/* AWAN PESAN SAAT 1ST PERSON ATAU PASANGAN TIDAK TERLIHAT DI KAMERA */}
+      {releaseCloudNotice && (viewMode === 'first' || !partnerOnline || focusedFrameIdx !== null) && (
+        <div className="pointer-events-none fixed top-16 left-1/2 z-30 -translate-x-1/2 px-4">
+          <div className="relative flex flex-col items-center animate-bounce">
+            <div className="relative rounded-[28px] border border-[#e3d6c3] bg-[#fffdf9]/98 px-5 py-3 text-center text-xs sm:text-sm font-medium text-[#3b2d22] shadow-xl">
+              <span className="absolute -top-2 left-7 size-4 rounded-full bg-[#fffdf9] border-t border-l border-[#e3d6c3]" />
+              <span className="absolute -top-2.5 left-14 size-5 rounded-full bg-[#fffdf9] border-t border-[#e3d6c3]" />
+              <span className="absolute -top-1.5 right-8 size-4 rounded-full bg-[#fffdf9] border-t border-r border-[#e3d6c3]" />
+              <span className="relative z-10">{releaseCloudNotice.text}</span>
+            </div>
+            <span className="mt-1 size-2.5 rounded-full border border-[#e3d6c3] bg-[#fffdf9]" />
+            <span className="mt-0.5 size-1.5 rounded-full border border-[#e3d6c3] bg-[#fffdf9]" />
+          </div>
+        </div>
+      )}
 
       {/* PANEL INTERAKSI GENGGAM TANGAN */}
       {focusedFrameIdx === null &&

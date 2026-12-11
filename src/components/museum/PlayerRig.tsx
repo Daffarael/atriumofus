@@ -323,23 +323,29 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       avatarYawRef.current = lerpAngle(avatarYawRef.current, targetMoveYaw, 1 - Math.exp(-12 * dt));
       headBobRef.current += dt * (keys.sprint ? 10.5 : 7.5);
     } else if (isConnected && remote) {
-      // Saat menggenggam tangan dan pasangan sedang berjalan, ikuti tepat di sisinya (Dapa kiri, Najemy kanan)
-      const remoteFresh = Date.now() - remote.updatedAt < 650;
-      const pairSpacing = 0.5;
+      // Saat menggenggam tangan, selalu rapatkan posisi tepat berdampingan (Dapa kiri, Najemy kanan)
+      const remoteFresh = Date.now() - remote.updatedAt < 2500;
+      const pairSpacing = 0.4;
       const sideSign = activeRole === 'dapa' ? -1 : 1;
       const partnerRightX = Math.cos(remote.yaw);
       const partnerRightZ = -Math.sin(remote.yaw);
+
+      const destX = remote.x + partnerRightX * pairSpacing * sideSign;
+      const destZ = remote.z + partnerRightZ * pairSpacing * sideSign;
+      const gapToDest = Math.hypot(destX - standPos.current.x, destZ - standPos.current.z);
+
+      let yawDiff = remote.yaw - avatarYawRef.current;
+      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
 
       const shouldFollowPartner =
         (remote.isLeading && remoteFresh) ||
         (!remote.isLeading &&
           activeRole === 'najemy' &&
-          Math.hypot(remote.x - standPos.current.x, remote.z - standPos.current.z) > 0.56);
+          (gapToDest > 0.04 || Math.abs(yawDiff) > 0.04));
 
       if (shouldFollowPartner) {
-        const destX = remote.x + partnerRightX * pairSpacing * sideSign;
-        const destZ = remote.z + partnerRightZ * pairSpacing * sideSign;
-        const followAlpha = 1 - Math.exp(-11 * dt);
+        const followAlpha = 1 - Math.exp(-14 * dt);
         const lerpX = THREE.MathUtils.lerp(standPos.current.x, destX, followAlpha);
         const lerpZ = THREE.MathUtils.lerp(standPos.current.z, destZ, followAlpha);
 
@@ -350,9 +356,9 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           standPos.current.z = lerpZ;
         }
         avatarYawRef.current = lerpAngle(avatarYawRef.current, remote.yaw, followAlpha);
-        isMoving = remote.isMoving;
-        walkingSpeed = remote.walkingSpeed;
-      } else if (viewMode === 'first') {
+        isMoving = remote.isMoving || gapToDest > 0.14;
+        walkingSpeed = remote.isMoving ? remote.walkingSpeed : 3.2;
+      } else if (viewMode === 'first' && activeRole === 'dapa') {
         avatarYawRef.current = lerpAngle(avatarYawRef.current, yawRef.current, 1 - Math.exp(-6 * dt));
       }
       headBobRef.current = THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);

@@ -21,7 +21,7 @@ export const livePoseRegistry = {
     x: 0,
     y: 0,
     z: 2.4,
-    yaw: Math.PI, // menghadap -Z saat awal? Di avatar +Z model menghadap ke depan (yaw PI -> melihat -Z)
+    yaw: Math.PI,
     isMoving: false,
     walkingSpeed: 0,
     isHoldingHands: false,
@@ -31,7 +31,10 @@ export const livePoseRegistry = {
 
   remote: null as LiveAvatarPose | null,
 
-  // Titik pertemuan telapak tangan saat menggenggam tangan untuk efek cahaya halus
+  renderedLocal: { x: 0, z: 2.4, yaw: 0 },
+  renderedRemote: null as { x: number; z: number; yaw: number } | null,
+
+  // Titik pertemuan telapak tangan saat menggenggam tangan
   handMeetPoint: new THREE.Vector3(),
   handMeetActive: false,
 };

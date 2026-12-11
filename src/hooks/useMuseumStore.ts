@@ -51,6 +51,7 @@ interface MuseumStoreState {
   handHoldState: HandHoldState;
   handLeadTimestamp: number;
   watchTogetherBy: string | null;
+  releaseCloudNotice: { text: string; speakerRole: CoupleRole; nonce: number } | null;
 
   quality: QualityPreset;
   controlMode: ControlMode;
@@ -88,6 +89,7 @@ interface MuseumStoreState {
   toggleViewMode: () => void;
   requestOrAcceptHandHold: () => void;
   declineOrReleaseHandHold: () => void;
+  clearReleaseCloudNotice: () => void;
   teleportToPartner: () => void;
   setPartnerDistance: (d: number | null) => void;
   publishLocalPose: (pose: {
@@ -131,6 +133,21 @@ interface MuseumStoreState {
   deleteGuestbook: (id: string) => Promise<void>;
   importFullBundle: (bundle: ExhibitionBundle) => Promise<void>;
   resetPlaceholder: () => Promise<void>;
+}
+
+function buildReleaseCloudNotice(releasedBy: CoupleRole) {
+  if (releasedBy === 'dapa') {
+    return {
+      text: 'gamau abaang genggam tangan dedeee lagii?',
+      speakerRole: 'najemy' as CoupleRole,
+      nonce: Date.now(),
+    };
+  }
+  return {
+    text: 'gamau dedeee genggam tangan abangg lagiii?',
+    speakerRole: 'dapa' as CoupleRole,
+    nonce: Date.now(),
+  };
 }
 
 let realtimeMgr: MuseumRealtimeManager | null = null;
@@ -233,16 +250,21 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
       if (type === 'hand_request') {
         if (state.handHoldState === 'outgoing') {
-          set({ handHoldState: 'connected', viewMode: 'third' });
+          set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
           realtimeMgr?.sendEvent('hand_accept', {});
         } else if (state.handHoldState === 'none') {
-          set({ handHoldState: 'incoming' });
+          set({ handHoldState: 'incoming', releaseCloudNotice: null });
         }
       } else if (type === 'hand_accept') {
-        set({ handHoldState: 'connected', viewMode: 'third' });
+        set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
       } else if (type === 'hand_release') {
         livePoseRegistry.handMeetActive = false;
-        set({ handHoldState: 'none', watchTogetherBy: null });
+        const releaser = payload.releasedBy as CoupleRole | undefined;
+        const cloud =
+          state.handHoldState === 'connected' && (releaser === 'dapa' || releaser === 'najemy')
+            ? buildReleaseCloudNotice(releaser)
+            : state.releaseCloudNotice;
+        set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
       } else if (type === 'focus_memory') {
         if (state.handHoldState === 'connected' && typeof payload.idx === 'number') {
           set({
@@ -287,6 +309,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   handHoldState: 'none',
   handLeadTimestamp: 0,
   watchTogetherBy: null,
+  releaseCloudNotice: null,
 
   quality: 'balanced',
   controlMode: 'drag', // Default ramah semua pengguna (kursor terlihat + klik & geser)
@@ -451,15 +474,20 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     set((s) => ({ viewMode: s.viewMode === 'first' ? 'third' : 'first' })),
 
   requestOrAcceptHandHold: () => {
-    const { partnerOnline, handHoldState } = get();
-    if (!partnerOnline) return;
+    const { partnerOnline, handHoldState, activeRole } = get();
+    if (!partnerOnline || !activeRole) return;
     if (handHoldState === 'none') {
-      set({ handHoldState: 'outgoing' });
+      set({ handHoldState: 'outgoing', releaseCloudNotice: null });
       realtimeMgr?.sendEvent('hand_request', {});
     } else if (handHoldState === 'incoming') {
-      set({ handHoldState: 'connected', viewMode: 'third' });
+      set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
       realtimeMgr?.sendEvent('hand_accept', {});
-    } else if (handHoldState === 'connected' || handHoldState === 'outgoing') {
+    } else if (handHoldState === 'connected') {
+      livePoseRegistry.handMeetActive = false;
+      const cloud = buildReleaseCloudNotice(activeRole);
+      set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
+      realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
+    } else if (handHoldState === 'outgoing') {
       livePoseRegistry.handMeetActive = false;
       set({ handHoldState: 'none', watchTogetherBy: null });
       realtimeMgr?.sendEvent('hand_release', {});
@@ -467,10 +495,19 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   },
 
   declineOrReleaseHandHold: () => {
+    const { handHoldState, activeRole } = get();
     livePoseRegistry.handMeetActive = false;
-    set({ handHoldState: 'none', watchTogetherBy: null });
-    realtimeMgr?.sendEvent('hand_release', {});
+    if (handHoldState === 'connected' && activeRole) {
+      const cloud = buildReleaseCloudNotice(activeRole);
+      set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
+      realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
+    } else {
+      set({ handHoldState: 'none', watchTogetherBy: null });
+      realtimeMgr?.sendEvent('hand_release', {});
+    }
   },
+
+  clearReleaseCloudNotice: () => set({ releaseCloudNotice: null }),
 
   teleportToPartner: () => {
     const remote = livePoseRegistry.remote;

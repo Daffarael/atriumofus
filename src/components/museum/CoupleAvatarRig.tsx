@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Html, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import type { LiveAvatarPose } from '../../lib/livePoseRegistry';
+import { livePoseRegistry, type LiveAvatarPose } from '../../lib/livePoseRegistry';
 import type { CoupleRole } from '../../types/museum';
 
 interface CoupleAvatarRigProps {
@@ -15,12 +15,9 @@ interface CoupleAvatarRigProps {
   handTarget?: THREE.Vector3 | null;
   handHoldActive: boolean;
   showLabel?: boolean;
+  cloudText?: string | null;
 }
 
-/**
- * Mengunci translasi horizontal (X/Z) pada Hips agar klip Walk berjalan akurat di tempat
- * mengikuti posisi fisika PlayerRig tanpa menggeser model keluar dari kolidernya.
- */
 function stripRootHorizontalMotion(clip: THREE.AnimationClip, tag: string): THREE.AnimationClip {
   const cloned = clip.clone();
   cloned.name = tag;
@@ -43,9 +40,6 @@ function stripRootHorizontalMotion(clip: THREE.AnimationClip, tag: string): THRE
   return cloned;
 }
 
-/**
- * Memutar tulang 3D secara analitis dalam ruang parent agar sendi anak menunjuk ke titik dunia `targetWorld`.
- */
 function aimBoneTowardWorldPoint(
   upperBone: THREE.Object3D,
   childBone: THREE.Object3D,
@@ -81,9 +75,10 @@ function aimBoneTowardWorldPoint(
 }
 
 /**
- * Avatar Manusia 3D Realistis (Proporsi Manusia Nyata Non-Kartun):
+ * Avatar Manusia 3D Realistis:
  * - Memuat model GLB + animasi skeletal Idle & Walk halus.
- * - Mendukung alignment lengan otomatis saat fitur "Genggam Tangan" aktif.
+ * - Mendukung genggaman tangan penuh (Arm -> ForeArm -> Hand -> Finger Curl) sehingga telapak saling bertaut rapat.
+ * - Menampilkan awan pesan lucu di atas kepala saat salah satu melepaskan genggaman duluan.
  */
 export function CoupleAvatarRig({
   role,
@@ -94,6 +89,7 @@ export function CoupleAvatarRig({
   handTarget,
   handHoldActive,
   showLabel = false,
+  cloudText = null,
 }: CoupleAvatarRigProps) {
   const modelUrl = role === 'dapa' ? '/models/avatars/dapa.glb?v=6' : '/models/avatars/najemy.glb?v=6';
   const idleUrl =
@@ -110,12 +106,13 @@ export function CoupleAvatarRig({
   const initializedPosRef = useRef(false);
   const activeActionRef = useRef<'idle' | 'walk'>('idle');
 
-  // Vector sementara bebas-alokasi untuk 60fps loop
   const vA = useMemo(() => new THREE.Vector3(), []);
   const vB = useMemo(() => new THREE.Vector3(), []);
   const vDir = useMemo(() => new THREE.Vector3(), []);
   const vDes = useMemo(() => new THREE.Vector3(), []);
   const vElbow = useMemo(() => new THREE.Vector3(), []);
+  const vWrist = useMemo(() => new THREE.Vector3(), []);
+  const vPalmAim = useMemo(() => new THREE.Vector3(), []);
   const q1 = useMemo(() => new THREE.Quaternion(), []);
   const q2 = useMemo(() => new THREE.Quaternion(), []);
   const q3 = useMemo(() => new THREE.Quaternion(), []);
@@ -136,7 +133,6 @@ export function CoupleAvatarRig({
       }
     });
 
-    // Pastikan tinggi avatar sama-sama tepat 161 cm untuk Dapa dan Najemy
     cloned.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(cloned);
     const size = new THREE.Vector3();
@@ -149,15 +145,33 @@ export function CoupleAvatarRig({
     const b2 = new THREE.Box3().setFromObject(cloned);
     cloned.position.y = -b2.min.y;
 
+    const side = role === 'dapa' ? 'Right' : 'Left';
+    const fingerCurlBones = [
+      `${side}HandIndex1`,
+      `${side}HandIndex2`,
+      `${side}HandMiddle1`,
+      `${side}HandMiddle2`,
+      `${side}HandRing1`,
+      `${side}HandRing2`,
+      `${side}HandPinky1`,
+      `${side}HandPinky2`,
+    ]
+      .map((name) => cloned.getObjectByName(name))
+      .filter((b): b is THREE.Object3D => Boolean(b));
+
+    const thumbBones = [`${side}HandThumb1`, `${side}HandThumb2`]
+      .map((name) => cloned.getObjectByName(name))
+      .filter((b): b is THREE.Object3D => Boolean(b));
+
     return {
       clonedScene: cloned,
       bones: {
-        rightArm: cloned.getObjectByName('RightArm') || null,
-        rightForeArm: cloned.getObjectByName('RightForeArm') || null,
-        rightHand: cloned.getObjectByName('RightHand') || null,
-        leftArm: cloned.getObjectByName('LeftArm') || null,
-        leftForeArm: cloned.getObjectByName('LeftForeArm') || null,
-        leftHand: cloned.getObjectByName('LeftHand') || null,
+        arm: cloned.getObjectByName(`${side}Arm`) || null,
+        foreArm: cloned.getObjectByName(`${side}ForeArm`) || null,
+        hand: cloned.getObjectByName(`${side}Hand`) || null,
+        middle1: cloned.getObjectByName(`${side}HandMiddle1`) || null,
+        fingerCurlBones,
+        thumbBones,
       },
     };
   }, [avatarGltf.scene, role]);
@@ -191,8 +205,7 @@ export function CoupleAvatarRig({
     const pose = poseSource();
     if (!pose || !rootGroupRef.current) return;
 
-    // 1. Posisi & Rotasi mulus
-    const targetModelYaw = pose.yaw + Math.PI; // Model menghadap +Z -> rotasi +PI = -Z
+    const targetModelYaw = pose.yaw + Math.PI;
     if (!initializedPosRef.current) {
       currentPosRef.current.set(pose.x, 0, pose.z);
       currentYawRef.current = targetModelYaw;
@@ -201,11 +214,10 @@ export function CoupleAvatarRig({
       currentPosRef.current.set(pose.x, 0, pose.z);
       currentYawRef.current = targetModelYaw;
     } else {
-      const lerpAlpha = 1 - Math.exp(-14 * dt);
+      const lerpAlpha = 1 - Math.exp(-15 * dt);
       currentPosRef.current.x = THREE.MathUtils.lerp(currentPosRef.current.x, pose.x, lerpAlpha);
       currentPosRef.current.z = THREE.MathUtils.lerp(currentPosRef.current.z, pose.z, lerpAlpha);
 
-      // Shortest-angle interpolation untuk yaw
       let diff = targetModelYaw - currentYawRef.current;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
@@ -216,7 +228,22 @@ export function CoupleAvatarRig({
     rootGroupRef.current.rotation.y = currentYawRef.current;
     rootGroupRef.current.updateMatrixWorld(true);
 
-    // 2. Transisi animasi Idle <-> Walk
+    // Simpan posisi render aktual untuk perhitungan titik genggam tangan 0-lag
+    const renderedYaw = currentYawRef.current - Math.PI;
+    if (isLocalPlayer) {
+      livePoseRegistry.renderedLocal = {
+        x: currentPosRef.current.x,
+        z: currentPosRef.current.z,
+        yaw: renderedYaw,
+      };
+    } else {
+      livePoseRegistry.renderedRemote = {
+        x: currentPosRef.current.x,
+        z: currentPosRef.current.z,
+        yaw: renderedYaw,
+      };
+    }
+
     const nextAnim = pose.isMoving ? 'walk' : 'idle';
     if (nextAnim !== activeActionRef.current) {
       const prev =
@@ -238,22 +265,57 @@ export function CoupleAvatarRig({
 
     animSetup.mixer.update(dt);
 
-    // 3. Procedural Arm Alignment saat Genggam Tangan (Dapa = Lengan Kanan, Najemy = Lengan Kiri)
-    if (handHoldActive && handTarget) {
-      const armBone = role === 'dapa' ? bones.rightArm : bones.leftArm;
-      const foreBone = role === 'dapa' ? bones.rightForeArm : bones.leftForeArm;
-      const handBone = role === 'dapa' ? bones.rightHand : bones.leftHand;
+    // Genggam Tangan Penuh: Arm -> ForeArm -> Hand (telapak tepat bertemu) + jari menekuk menggenggam
+    if (handHoldActive && handTarget && bones.arm && bones.foreArm && bones.hand) {
+      bones.arm.getWorldPosition(vA);
 
-      if (armBone && foreBone && handBone) {
-        armBone.getWorldPosition(vA);
-        // Siku ditekuk turun natural menuju titik pertemuan tangan di antara berdua
-        vElbow.lerpVectors(vA, handTarget, 0.52);
-        vElbow.y -= 0.08;
+      // Pergelangan tangan berhenti ~4 cm di sisi masing-masing sebelum titik pusat genggaman agar telapak bertaut pas
+      vDir.subVectors(vA, handTarget);
+      vDir.y = 0;
+      if (vDir.lengthSq() > 1e-5) {
+        vDir.normalize();
+      }
+      vWrist.copy(handTarget).addScaledVector(vDir, 0.042);
 
+      // Siku menekuk turun natural
+      vElbow.lerpVectors(vA, vWrist, 0.5);
+      vElbow.y -= 0.09;
+
+      aimBoneTowardWorldPoint(
+        bones.arm,
+        bones.foreArm,
+        vElbow,
+        0.95,
+        vA,
+        vB,
+        vDir,
+        vDes,
+        q1,
+        q2,
+        q3
+      );
+      aimBoneTowardWorldPoint(
+        bones.foreArm,
+        bones.hand,
+        vWrist,
+        0.98,
+        vA,
+        vB,
+        vDir,
+        vDes,
+        q1,
+        q2,
+        q3
+      );
+
+      // Arahkan telapak tangan langsung menaut ke tengah genggaman (sedikit melewati titik tengah)
+      if (bones.middle1) {
+        vPalmAim.copy(handTarget);
+        vPalmAim.y -= 0.015;
         aimBoneTowardWorldPoint(
-          armBone,
-          foreBone,
-          vElbow,
+          bones.hand,
+          bones.middle1,
+          vPalmAim,
           0.92,
           vA,
           vB,
@@ -263,19 +325,14 @@ export function CoupleAvatarRig({
           q2,
           q3
         );
-        aimBoneTowardWorldPoint(
-          foreBone,
-          handBone,
-          handTarget,
-          0.95,
-          vA,
-          vB,
-          vDir,
-          vDes,
-          q1,
-          q2,
-          q3
-        );
+      }
+
+      // Tekuk keempat jari & ibu jari agar tangan benar-benar mengepal/menggenggam lembut
+      for (const fBone of bones.fingerCurlBones) {
+        fBone.rotation.x = Math.min(1.05, fBone.rotation.x + 0.65);
+      }
+      for (const tBone of bones.thumbBones) {
+        tBone.rotation.x = Math.min(0.85, tBone.rotation.x + 0.42);
       }
     }
   });
@@ -284,10 +341,28 @@ export function CoupleAvatarRig({
     <group ref={rootGroupRef} visible={visible}>
       <primitive object={clonedScene} />
 
-      {/* Nama tipis elegan di atas kepala pasangan saat sedang terlihat bersama */}
+      {/* Awan Pesan Lucu di Atas Kepala Avatar Saat Genggaman Dilepas Duluan */}
+      {cloudText && visible && (
+        <Html position={[0, 1.98, 0]} center>
+          <div className="pointer-events-none select-none flex flex-col items-center animate-bounce">
+            <div className="relative max-w-[230px] rounded-[28px] border border-[#e3d6c3] bg-[#fffdf9] px-4 py-2.5 text-center text-xs font-medium leading-snug text-[#3b2d22] shadow-xl">
+              {/* Tonjolan awan lembut di tepi atas */}
+              <span className="absolute -top-2 left-6 size-4 rounded-full bg-[#fffdf9] border-t border-l border-[#e3d6c3]" />
+              <span className="absolute -top-2.5 left-12 size-5 rounded-full bg-[#fffdf9] border-t border-[#e3d6c3]" />
+              <span className="absolute -top-1.5 right-7 size-4 rounded-full bg-[#fffdf9] border-t border-r border-[#e3d6c3]" />
+              <span className="relative z-10">{cloudText}</span>
+            </div>
+            {/* Ekor bulat kecil ala awan pikiran */}
+            <span className="mt-1 size-2.5 rounded-full border border-[#e3d6c3] bg-[#fffdf9] shadow-xs" />
+            <span className="mt-0.5 size-1.5 rounded-full border border-[#e3d6c3] bg-[#fffdf9] shadow-xs" />
+          </div>
+        </Html>
+      )}
+
+      {/* Nama tipis elegan di atas kepala pasangan */}
       {showLabel && visible && (
         <Html position={[0, 1.73, 0]} center>
-          <div className="pointer-events-none select-none whitespace-nowrap rounded-full border border-[#c59b62]/45 bg-[#17120e]/85 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#f5ecde] shadow-md backdrop-blur-sm">
+          <div className="pointer-events-none select-none whitespace-nowrap rounded-full border border-[#e3d6c3]/60 bg-[#3b2d22]/85 px-2.5 py-0.5 text-[11px] font-medium tracking-wide text-[#faf6ef] shadow-md backdrop-blur-sm">
             {displayName}
           </div>
         </Html>

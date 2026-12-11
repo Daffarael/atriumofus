@@ -5,11 +5,17 @@ import { useMuseumStore } from '../../hooks/useMuseumStore';
 import { livePoseRegistry } from '../../lib/livePoseRegistry';
 import { CoupleAvatarRig } from './CoupleAvatarRig';
 
+function avgAngle(a: number, b: number): number {
+  let diff = b - a;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * 0.5;
+}
+
 /**
  * Mengelola dua avatar realistis di dalam museum (Diri Sendiri + Pasangan):
- * - Avatar diri tampil penuh saat sudut pandang Third-Person (atau saat Genggam Tangan aktif).
- * - Avatar pasangan selalu tampil begitu partner masuk ke ruang museum.
- * - Menghitung titik temu pergelangan tangan kedua avatar secara real-time saat bergandengan.
+ * - Menghitung titik temu genggaman tangan berdasarkan posisi render nyata kedua avatar.
+ * - Menampilkan awan pesan lucu saat salah satu melepas genggaman tangan lebih dulu.
  */
 export function AvatarPresenceLayer() {
   const hasEntered = useMuseumStore((s) => s.hasEntered);
@@ -20,6 +26,7 @@ export function AvatarPresenceLayer() {
   const viewMode = useMuseumStore((s) => s.viewMode);
   const focusedFrameIdx = useMuseumStore((s) => s.focusedFrameIdx);
   const handHoldState = useMuseumStore((s) => s.handHoldState);
+  const releaseCloudNotice = useMuseumStore((s) => s.releaseCloudNotice);
 
   const glowRef = useRef<THREE.Sprite | null>(null);
   const meetTarget = useMemo(() => new THREE.Vector3(), []);
@@ -30,8 +37,8 @@ export function AvatarPresenceLayer() {
     canvas.height = 64;
     const ctx = canvas.getContext('2d')!;
     const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
-    grad.addColorStop(0, 'rgba(255, 228, 178, 0.9)');
-    grad.addColorStop(0.45, 'rgba(235, 186, 112, 0.35)');
+    grad.addColorStop(0, 'rgba(255, 228, 178, 0.75)');
+    grad.addColorStop(0.45, 'rgba(235, 186, 112, 0.28)');
     grad.addColorStop(1, 'rgba(235, 186, 112, 0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 64, 64);
@@ -52,19 +59,22 @@ export function AvatarPresenceLayer() {
       return;
     }
 
-    const loc = livePoseRegistry.local;
-    const rem = livePoseRegistry.remote;
+    const loc = livePoseRegistry.renderedLocal;
+    const rem = livePoseRegistry.renderedRemote || livePoseRegistry.remote;
 
-    // Titik temu tangan sedikit di depan pinggul kedua pasangan pada ketinggian lengan santai (~0.94m)
     const midX = (loc.x + rem.x) * 0.5;
     const midZ = (loc.z + rem.z) * 0.5;
-    const fwdX = -Math.sin(loc.yaw);
-    const fwdZ = -Math.cos(loc.yaw);
-    const sway = loc.isMoving || rem.isMoving ? Math.sin(clock.elapsedTime * 7.2) * 0.045 : 0;
+    const sharedYaw = avgAngle(loc.yaw, rem.yaw);
+    const fwdX = -Math.sin(sharedYaw);
+    const fwdZ = -Math.cos(sharedYaw);
+
+    const isWalking =
+      livePoseRegistry.local.isMoving || livePoseRegistry.remote.isMoving;
+    const sway = isWalking ? Math.sin(clock.elapsedTime * 7.2) * 0.035 : 0;
 
     meetTarget.set(
       midX + fwdX * (0.14 + sway),
-      0.84 + Math.abs(sway) * 0.25,
+      0.86 + Math.abs(sway) * 0.2,
       midZ + fwdZ * (0.14 + sway)
     );
     livePoseRegistry.handMeetPoint.copy(meetTarget);
@@ -80,7 +90,6 @@ export function AvatarPresenceLayer() {
 
   return (
     <>
-      {/* Avatar Diri Sendiri (terlihat saat Kamera 3rd-Person) */}
       <CoupleAvatarRig
         role={activeRole}
         displayName={activeDisplayName}
@@ -90,9 +99,13 @@ export function AvatarPresenceLayer() {
         handTarget={isHolding ? livePoseRegistry.handMeetPoint : null}
         handHoldActive={isHolding}
         showLabel={false}
+        cloudText={
+          releaseCloudNotice && releaseCloudNotice.speakerRole === activeRole
+            ? releaseCloudNotice.text
+            : null
+        }
       />
 
-      {/* Avatar Pasangan Real-Time */}
       {partnerOnline && (
         <CoupleAvatarRig
           role={partnerRole}
@@ -103,15 +116,19 @@ export function AvatarPresenceLayer() {
           handTarget={isHolding ? livePoseRegistry.handMeetPoint : null}
           handHoldActive={isHolding}
           showLabel
+          cloudText={
+            releaseCloudNotice && releaseCloudNotice.speakerRole === partnerRole
+              ? releaseCloudNotice.text
+              : null
+          }
         />
       )}
 
-      {/* Pendar cahaya senja lembut di titik genggaman tangan */}
-      <sprite ref={glowRef} scale={[0.24, 0.24, 0.24]} visible={false}>
+      <sprite ref={glowRef} scale={[0.14, 0.14, 0.14]} visible={false}>
         <spriteMaterial
           map={glowTex}
           transparent
-          opacity={0.5}
+          opacity={0.3}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
         />

@@ -52,8 +52,8 @@ export function MuseumCanvas() {
             featuredMemory={featuredMemory}
           />
           <DynamicLightPool frames={layout.frames} />
-          <AvatarPresenceLayer />
           <PlayerRig layout={layout} />
+          <AvatarPresenceLayer />
         </Suspense>
       </Canvas>
       <div
