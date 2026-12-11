@@ -288,11 +288,11 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
                       className="flex flex-col justify-between rounded-2xl border border-[#e3d6c3] bg-[#fffdf9] overflow-hidden shadow-xs"
                     >
                       <div>
-                        <div className="relative h-48 bg-[#efe6d7] flex items-center justify-center overflow-hidden">
+                        <div className="relative h-56 bg-[#f3eadc] flex items-center justify-center overflow-hidden p-2">
                           <img
-                            src={optimizeMediaUrl(mem.image_url, 600)}
+                            src={optimizeMediaUrl(mem.image_url, 800)}
                             alt={mem.title}
-                            className="h-full w-full object-cover"
+                            className="max-h-full max-w-full rounded-lg object-contain"
                           />
                           <div className="absolute left-2.5 top-2.5 rounded-full bg-[#3b2d22]/80 px-2.5 py-0.5 text-[11px] font-mono-plaque text-[#fffcf7] tabular-nums">
                             #{idx + 1}

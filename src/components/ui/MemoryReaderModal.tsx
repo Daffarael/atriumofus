@@ -59,11 +59,11 @@ export function MemoryReaderModal() {
           </button>
         </div>
 
-        <div className="mt-3 overflow-hidden rounded-xl border border-[#e5dac8] bg-white max-h-40 sm:max-h-48 flex items-center justify-center">
+        <div className="mt-3 overflow-hidden rounded-xl border border-[#e5dac8] bg-white max-h-56 sm:max-h-64 p-1.5 flex items-center justify-center">
           <img
-            src={optimizeMediaUrl(placed.memory.image_url, 800)}
+            src={optimizeMediaUrl(placed.memory.image_url, 1200)}
             alt={placed.memory.title}
-            className="max-h-40 sm:max-h-48 w-auto object-contain"
+            className="max-h-52 sm:max-h-60 w-auto object-contain rounded-lg"
           />
         </div>
 
