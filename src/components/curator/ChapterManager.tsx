@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 import type { Chapter } from '../../types/museum';
 
@@ -15,6 +15,9 @@ export function ChapterManager() {
   const [editTitle, setEditTitle] = useState('');
   const [editSubtitle, setEditSubtitle] = useState('');
   const [confirmDeleteChap, setConfirmDeleteChap] = useState<Chapter | null>(null);
+
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   if (!bundle) return null;
   const sorted = [...bundle.chapters].sort((a, b) => a.sort_order - b.sort_order);
@@ -32,12 +35,28 @@ export function ChapterManager() {
     setNewSubtitle('');
   };
 
-  const handleSwap = async (idx: number, dir: -1 | 1) => {
-    const a = sorted[idx];
-    const b = sorted[idx + dir];
-    if (!a || !b) return;
-    await updateChapter(a.id, { sort_order: b.sort_order });
-    await updateChapter(b.id, { sort_order: a.sort_order });
+  const handleDropOn = async (targetId: string) => {
+    if (!draggedId || draggedId === targetId) {
+      setDraggedId(null);
+      setDragOverId(null);
+      return;
+    }
+    const fromIdx = sorted.findIndex((c) => c.id === draggedId);
+    const toIdx = sorted.findIndex((c) => c.id === targetId);
+    setDraggedId(null);
+    setDragOverId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const reordered = [...sorted];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+
+    for (let i = 0; i < reordered.length; i++) {
+      const targetOrder = i + 1;
+      if (reordered[i].sort_order !== targetOrder) {
+        await updateChapter(reordered[i].id, { sort_order: targetOrder });
+      }
+    }
   };
 
   return (
@@ -75,86 +94,111 @@ export function ChapterManager() {
         </button>
       </form>
 
-      <div className="space-y-3">
-        {sorted.map((chap, idx) => {
+      <div className="overflow-hidden rounded-2xl border border-[#e3d6c3] bg-[#fffdf9] divide-y divide-[#eee4d5] shadow-xs">
+        {sorted.map((chap) => {
           const count = bundle.memories.filter((m) => m.chapter_id === chap.id).length;
           const isEditing = editingId === chap.id;
+          const isDragging = draggedId === chap.id;
+          const isDragOver = dragOverId === chap.id && draggedId !== chap.id;
 
           return (
             <div
               key={chap.id}
-              className="rounded-2xl border border-[#e3d6c3] bg-[#fffdf9] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs"
+              draggable={!isEditing}
+              onDragStart={(e) => {
+                setDraggedId(chap.id);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', chap.id);
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (dragOverId !== chap.id) setDragOverId(chap.id);
+              }}
+              onDragLeave={() => {
+                if (dragOverId === chap.id) setDragOverId(null);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                handleDropOn(chap.id);
+              }}
+              onDragEnd={() => {
+                setDraggedId(null);
+                setDragOverId(null);
+              }}
+              className={`p-4 flex items-center justify-between gap-4 transition ${
+                isDragging
+                  ? 'opacity-45 bg-[#f7f1e7]'
+                  : isDragOver
+                  ? 'bg-[#f3eadc] ring-2 ring-inset ring-[#8f673a]/50'
+                  : 'hover:bg-[#fcf8f1]'
+              }`}
             >
-              {isEditing ? (
-                <div className="flex-1 space-y-2">
-                  <input
-                    type="text"
-                    value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full rounded-lg border border-[#dfd2be] bg-white px-3 py-1.5 text-sm text-[#3b2d22]"
-                  />
-                  <input
-                    type="text"
-                    value={editSubtitle}
-                    onChange={(e) => setEditSubtitle(e.target.value)}
-                    className="w-full rounded-lg border border-[#dfd2be] bg-white px-3 py-1.5 text-xs text-[#6f5d4b]"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await updateChapter(chap.id, {
-                          title: editTitle.trim() || chap.title,
-                          subtitle: editSubtitle.trim(),
-                        });
-                        setEditingId(null);
-                      }}
-                      className="rounded-lg bg-[#8f673a] px-3 py-1 text-xs font-semibold text-white"
-                    >
-                      Simpan
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(null)}
-                      className="rounded-lg border border-[#dfd2be] px-3 py-1 text-xs text-[#6f5d4b]"
-                    >
-                      Batal
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h4 className="font-serif-editorial text-xl font-semibold text-[#3b2d22]">
-                      {chap.title}
-                    </h4>
-                    <span className="rounded-full bg-[#f3eadc] px-2.5 py-0.5 text-[11px] font-medium text-[#7b572f] tabular-nums">
-                      {count} Foto
-                    </span>
-                  </div>
-                  {chap.subtitle && <p className="text-xs text-[#7c6a58] mt-0.5">{chap.subtitle}</p>}
-                </div>
-              )}
+              <div className="flex items-center gap-3 min-w-0 flex-1">
+                {!isEditing && (
+                  <span
+                    aria-label="Seret untuk urutkan"
+                    className="shrink-0 p-1 text-[#a59481] hover:text-[#6f5d4b] transition"
+                  >
+                    <GripVertical className="size-4" />
+                  </span>
+                )}
 
-              <div className="flex items-center gap-1.5 self-end sm:self-center">
-                <button
-                  type="button"
-                  disabled={idx === 0}
-                  onClick={() => handleSwap(idx, -1)}
-                  aria-label="Naikkan urutan bab"
-                  className="rounded-lg border border-[#dfd2be] bg-white p-2 text-[#5c4a39] hover:bg-[#f5ede0] disabled:opacity-30"
-                >
-                  <ArrowUp className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  disabled={idx === sorted.length - 1}
-                  onClick={() => handleSwap(idx, 1)}
-                  aria-label="Turunkan urutan bab"
-                  className="rounded-lg border border-[#dfd2be] bg-white p-2 text-[#5c4a39] hover:bg-[#f5ede0] disabled:opacity-30"
-                >
-                  <ArrowDown className="size-4" />
-                </button>
+                {isEditing ? (
+                  <div className="flex-1 space-y-2">
+                    <input
+                      type="text"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      className="w-full rounded-lg border border-[#dfd2be] bg-white px-3 py-1.5 text-sm text-[#3b2d22]"
+                    />
+                    <input
+                      type="text"
+                      value={editSubtitle}
+                      onChange={(e) => setEditSubtitle(e.target.value)}
+                      className="w-full rounded-lg border border-[#dfd2be] bg-white px-3 py-1.5 text-xs text-[#6f5d4b]"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateChapter(chap.id, {
+                            title: editTitle.trim() || chap.title,
+                            subtitle: editSubtitle.trim(),
+                          });
+                          setEditingId(null);
+                        }}
+                        className="rounded-lg bg-[#8f673a] px-3 py-1 text-xs font-semibold text-white"
+                      >
+                        Simpan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="rounded-lg border border-[#dfd2be] px-3 py-1 text-xs text-[#6f5d4b]"
+                      >
+                        Batal
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <h4 className="font-serif-editorial text-xl font-semibold text-[#3b2d22] truncate">
+                        {chap.title}
+                      </h4>
+                      <span className="shrink-0 rounded-full bg-[#f3eadc] px-2.5 py-0.5 text-[11px] font-medium text-[#7b572f] tabular-nums">
+                        {count} Foto
+                      </span>
+                    </div>
+                    {chap.subtitle && (
+                      <p className="text-xs text-[#7c6a58] mt-0.5 truncate">{chap.subtitle}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => {

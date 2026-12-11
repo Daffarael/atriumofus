@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  ArrowDown,
   ArrowLeft,
-  ArrowUp,
   Download,
+  GripVertical,
   ImagePlus,
   LogOut,
   Music2,
@@ -42,6 +41,8 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
   const [showMemoryModal, setShowMemoryModal] = useState(false);
   const [confirmDeleteMem, setConfirmDeleteMem] = useState<Memory | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [draggedMemId, setDraggedMemId] = useState<string | null>(null);
+  const [dragOverMemId, setDragOverMemId] = useState<string | null>(null);
 
   const [settingsDraft, setSettingsDraft] = useState(() => bundle?.settings);
   const [dapaCode, setDapaCode] = useState('');
@@ -92,12 +93,38 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
     }
   };
 
-  const handleMoveMemory = async (idx: number, dir: -1 | 1) => {
-    const a = sortedMemories[idx];
-    const b = sortedMemories[idx + dir];
-    if (!a || !b) return;
-    await updateMemory(a.id, { sort_order: b.sort_order });
-    await updateMemory(b.id, { sort_order: a.sort_order });
+  const handleDropMemory = async (targetId: string) => {
+    if (!draggedMemId || draggedMemId === targetId) {
+      setDraggedMemId(null);
+      setDragOverMemId(null);
+      return;
+    }
+    const fromIdx = sortedMemories.findIndex((m) => m.id === draggedMemId);
+    const toIdx = sortedMemories.findIndex((m) => m.id === targetId);
+    setDraggedMemId(null);
+    setDragOverMemId(null);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const orderPool = sortedMemories
+      .map((m, idx) => m.sort_order || idx + 1)
+      .sort((a, b) => a - b);
+    // Pastikan tiap slot unik bila ada sort_order kembar
+    for (let i = 1; i < orderPool.length; i++) {
+      if (orderPool[i] <= orderPool[i - 1]) {
+        orderPool[i] = orderPool[i - 1] + 1;
+      }
+    }
+
+    const reordered = [...sortedMemories];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+
+    for (let i = 0; i < reordered.length; i++) {
+      const nextOrder = orderPool[i];
+      if (reordered[i].sort_order !== nextOrder) {
+        await updateMemory(reordered[i].id, { sort_order: nextOrder });
+      }
+    }
   };
 
   const handleSaveSettingsSubmit = async (e: React.FormEvent) => {
@@ -282,17 +309,47 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {sortedMemories.map((mem, idx) => {
                   const chap = bundle.chapters.find((c) => c.id === mem.chapter_id);
+                  const isDragging = draggedMemId === mem.id;
+                  const isDragOver = dragOverMemId === mem.id && draggedMemId !== mem.id;
                   return (
                     <div
                       key={mem.id}
-                      className="flex flex-col justify-between rounded-2xl border border-[#e3d6c3] bg-[#fffdf9] overflow-hidden shadow-xs"
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggedMemId(mem.id);
+                        e.dataTransfer.effectAllowed = 'move';
+                        e.dataTransfer.setData('text/plain', mem.id);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = 'move';
+                        if (dragOverMemId !== mem.id) setDragOverMemId(mem.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverMemId === mem.id) setDragOverMemId(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleDropMemory(mem.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedMemId(null);
+                        setDragOverMemId(null);
+                      }}
+                      className={`flex flex-col justify-between rounded-2xl border bg-[#fffdf9] overflow-hidden shadow-xs transition ${
+                        isDragging
+                          ? 'opacity-45 border-[#8f673a]'
+                          : isDragOver
+                          ? 'border-[#8f673a] ring-2 ring-[#8f673a]/40'
+                          : 'border-[#e3d6c3]'
+                      }`}
                     >
                       <div>
                         <div className="relative h-56 bg-[#f3eadc] flex items-center justify-center overflow-hidden p-2">
                           <img
                             src={optimizeMediaUrl(mem.image_url, 800)}
                             alt={mem.title}
-                            className="max-h-full max-w-full rounded-lg object-contain"
+                            className="max-h-full max-w-full rounded-lg object-contain pointer-events-none"
                           />
                           <div className="absolute left-2.5 top-2.5 rounded-full bg-[#3b2d22]/80 px-2.5 py-0.5 text-[11px] font-mono-plaque text-[#fffcf7] tabular-nums">
                             #{idx + 1}
@@ -319,26 +376,12 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
                       </div>
 
                       <div className="flex items-center justify-between border-t border-[#eee4d5] px-4 py-2.5 bg-[#faf5ec]">
-                        <div className="flex gap-1">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => handleMoveMemory(idx, -1)}
-                            aria-label="Geser ke atas"
-                            className="rounded-lg border border-[#dfd2be] bg-white p-1.5 text-[#5c4a39] hover:bg-[#f5ede0] disabled:opacity-30"
-                          >
-                            <ArrowUp className="size-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === sortedMemories.length - 1}
-                            onClick={() => handleMoveMemory(idx, 1)}
-                            aria-label="Geser ke bawah"
-                            className="rounded-lg border border-[#dfd2be] bg-white p-1.5 text-[#5c4a39] hover:bg-[#f5ede0] disabled:opacity-30"
-                          >
-                            <ArrowDown className="size-3.5" />
-                          </button>
-                        </div>
+                        <span
+                          aria-label="Seret untuk urutkan"
+                          className="p-1 text-[#a59481] hover:text-[#6f5d4b] transition"
+                        >
+                          <GripVertical className="size-4" />
+                        </span>
 
                         <div className="flex gap-1.5">
                           <button
