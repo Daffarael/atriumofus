@@ -20,6 +20,7 @@ export function App() {
   const loading = useMuseumStore((s) => s.loading);
   const error = useMuseumStore((s) => s.error);
   const hasEntered = useMuseumStore((s) => s.hasEntered);
+  const curatorUnlocked = useMuseumStore((s) => s.curatorUnlocked);
 
   const [isCurator, setIsCurator] = useState<boolean>(getIsCuratorPath);
 
@@ -37,10 +38,20 @@ export function App() {
     };
   }, []);
 
+  const showCurator = isCurator && curatorUnlocked;
+
   useEffect(() => {
-    document.documentElement.classList.toggle('curator-scroll', isCurator);
-    document.body.classList.toggle('curator-scroll', isCurator);
-  }, [isCurator]);
+    document.documentElement.classList.toggle('curator-scroll', showCurator);
+    document.body.classList.toggle('curator-scroll', showCurator);
+  }, [showCurator]);
+
+  // Jika membuka /kurator tanpa kode aktif, arahkan kembali ke gerbang Kode Masuk utama
+  useEffect(() => {
+    if (!loading && isCurator && !curatorUnlocked) {
+      window.history.replaceState({}, '', '/');
+      setIsCurator(false);
+    }
+  }, [loading, isCurator, curatorUnlocked]);
 
   const navigateTo = (target: 'museum' | 'curator') => {
     const nextUrl = target === 'curator' ? '/kurator' : '/';
@@ -50,13 +61,10 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="flex h-dvh w-full flex-col items-center justify-center bg-[#120f0d] text-[#efe5d5] p-6">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#c59b62] border-t-transparent" />
-        <p className="font-serif-editorial mt-4 text-2xl text-[#f7eee0]">
+      <div className="flex h-dvh w-full flex-col items-center justify-center bg-[#f6f0e6] text-[#3b2d22] p-6">
+        <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#8f673a] border-t-transparent" />
+        <p className="font-serif-editorial mt-4 text-2xl text-[#3b2d22]">
           Menyiapkan Ruang Atrium...
-        </p>
-        <p className="mt-1 text-xs text-[#9e8f7c]">
-          Memuat tekstur arsitektur & pencahayaan senja
         </p>
       </div>
     );
@@ -64,15 +72,15 @@ export function App() {
 
   if (error) {
     return (
-      <div className="flex h-dvh w-full flex-col items-center justify-center bg-[#120f0d] p-6 text-center">
-        <h1 className="font-serif-editorial text-3xl text-[#f5efe6]">
+      <div className="flex h-dvh w-full flex-col items-center justify-center bg-[#f6f0e6] p-6 text-center text-[#3b2d22]">
+        <h1 className="font-serif-editorial text-3xl text-[#3b2d22]">
           Terjadi Kendala Memuat Pameran
         </h1>
-        <p className="mt-2 max-w-md text-sm text-red-300">{error}</p>
+        <p className="mt-2 max-w-md text-sm text-red-700">{error}</p>
         <button
           type="button"
           onClick={() => initLoad()}
-          className="mt-5 rounded-xl bg-[#c59b62] px-5 py-2.5 text-sm font-semibold text-[#17120e]"
+          className="mt-5 rounded-xl bg-[#8f673a] px-5 py-2.5 text-sm font-semibold text-[#fffcf7]"
         >
           Coba Muat Ulang
         </button>
@@ -80,7 +88,7 @@ export function App() {
     );
   }
 
-  if (isCurator) {
+  if (showCurator) {
     return <CuratorStudio onBackToMuseum={() => navigateTo('museum')} />;
   }
 
@@ -90,7 +98,7 @@ export function App() {
       {!hasEntered && (
         <EntranceOverlay onOpenCurator={() => navigateTo('curator')} />
       )}
-      <MuseumHUD onOpenCurator={() => navigateTo('curator')} />
+      <MuseumHUD />
       <MemoryReaderModal />
       <FinaleLetterModal />
     </main>

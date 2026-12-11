@@ -231,18 +231,12 @@ export class LocalMuseumRepository implements MuseumRepository {
     return localStorage.getItem(ADMIN_SESSION_KEY);
   }
 
-  async signInAdmin(usernameOrEmail: string, password: string): Promise<{ email: string }> {
-    const clean = usernameOrEmail.trim().toLowerCase();
-    const allowedEmail = ENV_CONFIG.localAdminEmail.trim().toLowerCase();
-    const allowedUser = allowedEmail.split('@')[0];
-    if (!clean || (clean !== allowedUser && clean !== allowedEmail)) {
-      throw new Error(`Gunakan username pengelola: ${allowedUser}`);
+  async signInCuratorWithCode(code: string): Promise<{ email: string }> {
+    if (code.trim() !== 'dapanajemy3015') {
+      throw new Error('Kode masuk belum cocok.');
     }
-    if (password !== 'Najemy3015_') {
-      throw new Error('Password salah.');
-    }
-    localStorage.setItem(ADMIN_SESSION_KEY, allowedUser);
-    return { email: allowedUser };
+    localStorage.setItem(ADMIN_SESSION_KEY, 'dapanajemy');
+    return { email: 'dapanajemy' };
   }
 
   async signOutAdmin(): Promise<void> {

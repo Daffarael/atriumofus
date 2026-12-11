@@ -40,9 +40,9 @@ export interface MuseumRepository {
   getAccessPasses(): Promise<AccessPassSummary[]>;
   updateAccessPass(role: CoupleRole, newCode: string, displayName?: string): Promise<void>;
 
-  // Auth untuk halaman Editor / Kurator
+  // Auth untuk halaman Editor via kode tunggal atau session
   getCurrentAdminEmail(): Promise<string | null>;
-  signInAdmin(email: string, password: string): Promise<{ email: string }>;
+  signInCuratorWithCode(code: string): Promise<{ email: string }>;
   signOutAdmin(): Promise<void>;
 
   // Utilitas ekspor/impor (memudahkan migrasi lokal ke online)

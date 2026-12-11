@@ -20,33 +20,14 @@ import { optimizeMediaUrl } from '../../lib/utils';
 import type { Memory } from '../../types/museum';
 import { CreamCombobox } from '../ui/CreamCombobox';
 import { ChapterManager } from './ChapterManager';
-import { CuratorAuthGate } from './CuratorAuthGate';
 import { MemoryEditorModal } from './MemoryEditorModal';
 
 type TabKey = 'memories' | 'chapters' | 'settings' | 'guestbook';
 
 export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }) {
-  return (
-    <CuratorAuthGate onBackToMuseum={onBackToMuseum}>
-      {({ onSignOut }) => (
-        <CuratorDashboard
-          onSignOut={onSignOut}
-          onBackToMuseum={onBackToMuseum}
-        />
-      )}
-    </CuratorAuthGate>
-  );
-}
-
-function CuratorDashboard({
-  onSignOut,
-  onBackToMuseum,
-}: {
-  onSignOut: () => void;
-  onBackToMuseum: () => void;
-}) {
   const repo = getMuseumRepository();
   const bundle = useMuseumStore((s) => s.bundle);
+  const signOutCurator = useMuseumStore((s) => s.signOutCurator);
   const createMemory = useMuseumStore((s) => s.createMemory);
   const updateMemory = useMuseumStore((s) => s.updateMemory);
   const deleteMemory = useMuseumStore((s) => s.deleteMemory);
@@ -196,6 +177,11 @@ function CuratorDashboard({
     setSettingsStatus('Data berhasil diimpor.');
   };
 
+  const handleSignOut = async () => {
+    await signOutCurator();
+    onBackToMuseum();
+  };
+
   return (
     <div className="min-h-dvh bg-[#f6f0e6] text-[#3b2d22] pb-16">
       <header className="sticky top-0 z-30 border-b border-[#e3d6c3] bg-[#fbf7f0]/95 backdrop-blur-md">
@@ -216,7 +202,7 @@ function CuratorDashboard({
 
           <button
             type="button"
-            onClick={onSignOut}
+            onClick={handleSignOut}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#dfd2be] bg-white px-3 py-1.5 text-xs text-[#6f5d4b] hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition"
           >
             <LogOut className="size-3.5" />

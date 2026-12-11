@@ -37,6 +37,7 @@ interface MuseumStoreState {
   // Visitor & Experience state
   hasEntered: boolean;
   passcodeUnlocked: boolean;
+  curatorUnlocked: boolean;
   activeRole: CoupleRole | null;
   activeDisplayName: string;
   sessionId: string;
@@ -76,7 +77,8 @@ interface MuseumStoreState {
   verifyAndUnlockCode: (
     code: string,
     forceTakeover?: boolean
-  ) => Promise<{ ok: boolean; status: 'ok' | 'invalid' | 'occupied'; role?: CoupleRole; displayName?: string; message?: string }>;
+  ) => Promise<{ ok: boolean; status: 'ok' | 'curator' | 'invalid' | 'occupied'; role?: CoupleRole; displayName?: string; message?: string }>;
+  signOutCurator: () => Promise<void>;
   enterMuseum: () => Promise<void>;
   switchAccountGate: () => void;
   unlockPasscode: () => void;
@@ -271,6 +273,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
 
   hasEntered: false,
   passcodeUnlocked: false,
+  curatorUnlocked: false,
   activeRole: null,
   activeDisplayName: 'Pengunjung',
   sessionId: generateId('sess'),
@@ -308,13 +311,17 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     ensureRealtimeManager(set, get);
     try {
       const repo = getMuseumRepository();
-      const bundle = await repo.loadExhibition();
+      const [bundle, adminEmail] = await Promise.all([
+        repo.loadExhibition(),
+        repo.getCurrentAdminEmail().catch(() => null),
+      ]);
       const layout = generateMuseumLayout(bundle.chapters, bundle.memories);
       set({
         bundle,
         layout,
         loading: false,
         passcodeUnlocked: false,
+        curatorUnlocked: Boolean(adminEmail),
         currentChapterId: bundle.chapters[0]?.id ?? null,
       });
     } catch (err: any) {
@@ -327,6 +334,11 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
 
   verifyAndUnlockCode: async (code, forceTakeover = false) => {
     const repo = getMuseumRepository();
+    if (code.trim() === 'dapanajemy3015') {
+      await repo.signInCuratorWithCode(code.trim());
+      set({ curatorUnlocked: true, kickedReason: null });
+      return { ok: true, status: 'curator' };
+    }
     const res = await repo.verifyGalleryCode(code);
     if (!res.valid || !res.role) {
       return {
@@ -377,6 +389,12 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       role: res.role,
       displayName: res.displayName || undefined,
     };
+  },
+
+  signOutCurator: async () => {
+    const repo = getMuseumRepository();
+    await repo.signOutAdmin();
+    set({ curatorUnlocked: false });
   },
 
   enterMuseum: async () => {

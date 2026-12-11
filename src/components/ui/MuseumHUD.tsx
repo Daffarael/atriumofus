@@ -21,7 +21,7 @@ const KEYBOARD_GUIDE: Array<{ keys: string; desc: string }> = [
   { keys: 'Tab / Esc', desc: 'Tutup menu' },
 ];
 
-export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
+export function MuseumHUD() {
   const bundle = useMuseumStore((s) => s.bundle);
   const layout = useMuseumStore((s) => s.layout);
   const hasEntered = useMuseumStore((s) => s.hasEntered);
@@ -206,7 +206,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
           onClick={() => setHelpModalOpen(!helpModalOpen)}
           aria-label="Menu"
           title="Menu (Tab)"
-          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-[#dfd2be] bg-[#fbf7f0]/92 text-[#3b2d22] shadow-md backdrop-blur-md hover:bg-white transition"
+          className="pointer-events-auto relative flex size-10 items-center justify-center rounded-full border border-[#e3d6c3] bg-[#fcf9f3]/92 text-[#3b2d22] shadow-md backdrop-blur-md hover:bg-white transition"
         >
           <Menu className="size-5" />
           {partnerOnline && (
@@ -220,7 +220,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
         partnerOnline &&
         (handHoldState !== 'none' || nearPartner) && (
           <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 -translate-x-1/2">
-            <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#dfd2be] bg-[#fbf7f0]/95 px-4 py-2 text-xs text-[#3b2d22] shadow-xl backdrop-blur-md">
+            <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#e3d6c3] bg-[#fcf9f3]/95 px-4 py-2 text-xs text-[#3b2d22] shadow-xl backdrop-blur-md">
               {handHoldState === 'incoming' ? (
                 <>
                   <span>
@@ -284,23 +284,22 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
       {/* VIRTUAL JOYSTICK KHUSUS LAYAR SENTUH / HP */}
       {focusedFrameIdx === null && <MobileJoystick />}
 
-      {/* MODAL MENU UTAMA: CREAM COKLAT TERANG & CLEAN */}
+      {/* MODAL MENU UTAMA: CLEAN CREAM & MINIMAL */}
       {helpModalOpen && (
         <div
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#2a2016]/40 backdrop-blur-xs p-4"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-[#231a12]/40 backdrop-blur-xs p-4"
           onClick={() => setHelpModalOpen(false)}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-lg flex flex-col rounded-2xl border border-[#e3d6c3] bg-[#fbf7f0] text-[#3b2d22] shadow-2xl overflow-hidden"
+            className="max-h-[90dvh] w-full max-w-lg flex flex-col rounded-3xl border border-[#e3d6c3] bg-[#fcf9f3] text-[#3b2d22] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-[#ebe0cf] bg-[#fffdf9] px-6 py-4">
+            <div className="flex items-center justify-between border-b border-[#eee4d5] bg-white px-6 py-4">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-widest text-[#8f673a]">
                   {activeChapter.title}
                 </p>
-                <h2 className="font-serif-editorial text-2xl font-semibold text-[#3b2d22]">
+                <h2 className="font-serif-editorial text-2xl font-semibold text-[#33251b]">
                   Menu Museum
                 </h2>
               </div>
@@ -314,9 +313,9 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
               </button>
             </div>
 
-            <div className="overflow-y-auto p-6 space-y-5">
+            <div className="overflow-y-auto p-6 space-y-4">
               {/* Baris Atas: Status Pasangan & Aksi Utama */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dac8] bg-white px-4 py-3 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ece2d2] bg-white px-4 py-3 text-xs">
                 <div className="flex items-center gap-2">
                   <span
                     className={`size-2 rounded-full ${
@@ -346,7 +345,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       setHelpModalOpen(false);
                       setChapterDrawerOpen(true);
                     }}
-                    className="rounded-lg border border-[#dfd2be] bg-[#faf5ec] px-2.5 py-1 font-medium text-[#3b2d22] hover:bg-[#f0e5d4] transition"
+                    className="rounded-lg border border-[#e3d6c3] bg-[#faf5ec] px-2.5 py-1 font-medium text-[#3b2d22] hover:bg-[#f0e5d4] transition"
                   >
                     Peta Bab (B)
                   </button>
@@ -356,19 +355,19 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       setHelpModalOpen(false);
                       setLetterModalOpen(true);
                     }}
-                    className="rounded-lg border border-[#dfd2be] bg-[#faf5ec] px-2.5 py-1 font-medium text-[#3b2d22] hover:bg-[#f0e5d4] transition"
+                    className="rounded-lg border border-[#e3d6c3] bg-[#faf5ec] px-2.5 py-1 font-medium text-[#3b2d22] hover:bg-[#f0e5d4] transition"
                   >
                     Surat &amp; Tamu (L)
                   </button>
                 </div>
               </div>
 
-              {/* Pengaturan (2x2 Card Rapi) */}
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
+              {/* Pengaturan (3 Card Rapi) */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <button
                   type="button"
                   onClick={toggleViewMode}
-                  className="flex items-center justify-between rounded-xl border border-[#e5dac8] bg-white px-3.5 py-3 text-left hover:border-[#b9966b] transition"
+                  className="flex items-center justify-between rounded-2xl border border-[#ece2d2] bg-white px-3.5 py-3 text-left hover:border-[#b9966b] transition"
                 >
                   <div>
                     <div className="text-[11px] text-[#7c6a58]">Kamera</div>
@@ -376,7 +375,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       {viewMode === 'third' ? '3rd Person' : '1st Person'}
                     </div>
                   </div>
-                  <kbd className="rounded border border-[#dfd2be] bg-[#f7f1e7] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
+                  <kbd className="rounded border border-[#e3d6c3] bg-[#f7f1e7] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
                     V
                   </kbd>
                 </button>
@@ -384,7 +383,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 <button
                   type="button"
                   onClick={() => setControlMode(controlMode === 'drag' ? 'fps' : 'drag')}
-                  className="flex items-center justify-between rounded-xl border border-[#e5dac8] bg-white px-3.5 py-3 text-left hover:border-[#b9966b] transition"
+                  className="flex items-center justify-between rounded-2xl border border-[#ece2d2] bg-white px-3.5 py-3 text-left hover:border-[#b9966b] transition"
                 >
                   <div>
                     <div className="text-[11px] text-[#7c6a58]">Kontrol Mouse</div>
@@ -392,7 +391,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       {controlMode === 'drag' ? 'Drag' : 'FPS Lock'}
                     </div>
                   </div>
-                  <kbd className="rounded border border-[#dfd2be] bg-[#f7f1e7] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
+                  <kbd className="rounded border border-[#e3d6c3] bg-[#f7f1e7] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
                     C
                   </kbd>
                 </button>
@@ -400,7 +399,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                 <button
                   type="button"
                   onClick={() => setQuality(quality === 'balanced' ? 'high' : 'balanced')}
-                  className="flex items-center justify-between rounded-xl border border-[#e5dac8] bg-white px-3.5 py-3 text-left hover:border-[#b9966b] transition"
+                  className="flex items-center justify-between rounded-2xl border border-[#ece2d2] bg-white px-3.5 py-3 text-left hover:border-[#b9966b] transition"
                 >
                   <div>
                     <div className="text-[11px] text-[#7c6a58]">Grafis</div>
@@ -408,42 +407,27 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       {quality === 'high' ? 'High' : 'Balanced'}
                     </div>
                   </div>
-                  <kbd className="rounded border border-[#dfd2be] bg-[#f7f1e7] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
+                  <kbd className="rounded border border-[#e3d6c3] bg-[#f7f1e7] px-2 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
                     Q
                   </kbd>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHelpModalOpen(false);
-                    onOpenCurator();
-                  }}
-                  className="flex items-center justify-between rounded-xl border border-[#d6c2a5] bg-[#f3eadc] px-3.5 py-3 text-left hover:bg-[#ebe0cd] transition"
-                >
-                  <div>
-                    <div className="text-[11px] text-[#7b572f]">Kelola Isi</div>
-                    <div className="mt-0.5 font-medium text-[#3b2d22]">Editor Autrium of Us</div>
-                  </div>
-                  <span className="text-xs text-[#7b572f]">→</span>
                 </button>
               </div>
 
               {/* Musik Latar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#e5dac8] bg-white px-4 py-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ece2d2] bg-white px-4 py-2.5 text-xs">
                 <span className="truncate font-medium text-[#3b2d22]">{audioTitle}</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setAudioPlaying(!audioPlaying)}
-                    className="rounded-lg border border-[#dfd2be] bg-[#faf5ec] px-2.5 py-1 text-[#3b2d22] hover:bg-[#f0e5d4] transition"
+                    className="rounded-lg border border-[#e3d6c3] bg-[#faf5ec] px-2.5 py-1 text-[#3b2d22] hover:bg-[#f0e5d4] transition"
                   >
                     {audioPlaying ? 'Jeda (P)' : 'Putar (P)'}
                   </button>
                   <button
                     type="button"
                     onClick={toggleAudioMuted}
-                    className="rounded-lg border border-[#dfd2be] bg-[#faf5ec] px-2.5 py-1 text-[#6f5d4b] hover:bg-[#f0e5d4] transition"
+                    className="rounded-lg border border-[#e3d6c3] bg-[#faf5ec] px-2.5 py-1 text-[#6f5d4b] hover:bg-[#f0e5d4] transition"
                   >
                     {audioMuted ? 'Unmute (M)' : 'Mute (M)'}
                   </button>
@@ -451,7 +435,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
               </div>
 
               {/* Daftar Pintasan Keyboard Bersih */}
-              <div className="border-t border-[#e5dac8] pt-4">
+              <div className="border-t border-[#eee4d5] pt-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-[11px]">
                   {KEYBOARD_GUIDE.map((item) => (
                     <div
@@ -459,7 +443,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       className="flex items-center justify-between gap-2"
                     >
                       <span className="truncate text-[#6f5d4b]">{item.desc}</span>
-                      <kbd className="shrink-0 rounded border border-[#dfd2be] bg-white px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
+                      <kbd className="shrink-0 rounded border border-[#e3d6c3] bg-white px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
                         {item.keys}
                       </kbd>
                     </div>
@@ -473,10 +457,10 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
 
       {/* DRAWER PETA RUANGAN & DAFTAR FOTO */}
       {chapterDrawerOpen && (
-        <div className="fixed inset-0 z-40 flex bg-[#2a2016]/40 backdrop-blur-xs">
-          <aside className="flex h-dvh w-full max-w-sm flex-col border-r border-[#e3d6c3] bg-[#fbf7f0] text-[#3b2d22] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#ebe0cf] bg-[#fffdf9] px-5 py-4">
-              <h2 className="font-serif-editorial text-2xl font-semibold text-[#3b2d22]">
+        <div className="fixed inset-0 z-40 flex bg-[#231a12]/40 backdrop-blur-xs">
+          <aside className="flex h-dvh w-full max-w-sm flex-col border-r border-[#e3d6c3] bg-[#fcf9f3] text-[#3b2d22] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#eee4d5] bg-white px-5 py-4">
+              <h2 className="font-serif-editorial text-2xl font-semibold text-[#33251b]">
                 Peta Pameran
               </h2>
               <button
@@ -493,7 +477,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
               <button
                 type="button"
                 onClick={() => teleportToChapter('foyer-reset')}
-                className="w-full rounded-xl border border-[#e5dac8] bg-white px-4 py-2.5 text-left text-xs font-medium text-[#3b2d22] hover:border-[#b9966b] transition"
+                className="w-full rounded-xl border border-[#ece2d2] bg-white px-4 py-2.5 text-left text-xs font-medium text-[#3b2d22] hover:border-[#b9966b] transition"
               >
                 Kembali ke Pintu Masuk (Foyer Utama)
               </button>
@@ -508,7 +492,7 @@ export function MuseumHUD({ onOpenCurator }: { onOpenCurator: () => void }) {
                       <button
                         type="button"
                         onClick={() => teleportToChapter(chap.id)}
-                        className="flex w-full items-center justify-between rounded-lg border border-[#e5dac8] bg-white px-3.5 py-2 text-left hover:border-[#b9966b] transition"
+                        className="flex w-full items-center justify-between rounded-lg border border-[#ece2d2] bg-white px-3.5 py-2 text-left hover:border-[#b9966b] transition"
                       >
                         <div>
                           <div className="text-sm font-semibold text-[#3b2d22]">{chap.title}</div>
