@@ -42,9 +42,16 @@
   input[type="radio"]:not(:disabled),
   input[type="range"]:not(:disabled),
   label:has(input[type="file"]),
-  label:has(input[type="checkbox"]),
-  [draggable="true"] {
+  label:has(input[type="checkbox"]) {
     cursor: pointer;
+  }
+
+  [draggable="true"] {
+    cursor: grab;
+  }
+
+  [draggable="true"]:active {
+    cursor: grabbing;
   }
 
   button:disabled,

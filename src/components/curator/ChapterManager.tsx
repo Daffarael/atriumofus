@@ -127,6 +127,8 @@ export function ChapterManager() {
                 setDragOverId(null);
               }}
               className={`p-4 flex items-center justify-between gap-4 transition ${
+                !isEditing ? 'cursor-grab active:cursor-grabbing' : ''
+              } ${
                 isDragging
                   ? 'opacity-45 bg-[#f7f1e7]'
                   : isDragOver
@@ -138,7 +140,7 @@ export function ChapterManager() {
                 {!isEditing && (
                   <span
                     aria-label="Seret untuk urutkan"
-                    className="shrink-0 p-1 text-[#a59481] hover:text-[#6f5d4b] transition"
+                    className="shrink-0 p-1 text-[#a59481] hover:text-[#6f5d4b] cursor-grab active:cursor-grabbing transition"
                   >
                     <GripVertical className="size-4" />
                   </span>

@@ -336,7 +336,7 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
                         setDraggedMemId(null);
                         setDragOverMemId(null);
                       }}
-                      className={`flex flex-col justify-between rounded-2xl border bg-[#fffdf9] overflow-hidden shadow-xs transition ${
+                      className={`flex flex-col justify-between rounded-2xl border bg-[#fffdf9] overflow-hidden shadow-xs cursor-grab active:cursor-grabbing transition ${
                         isDragging
                           ? 'opacity-45 border-[#8f673a]'
                           : isDragOver
@@ -378,7 +378,7 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
                       <div className="flex items-center justify-between border-t border-[#eee4d5] px-4 py-2.5 bg-[#faf5ec]">
                         <span
                           aria-label="Seret untuk urutkan"
-                          className="p-1 text-[#a59481] hover:text-[#6f5d4b] transition"
+                          className="p-1 text-[#a59481] hover:text-[#6f5d4b] cursor-grab active:cursor-grabbing transition"
                         >
                           <GripVertical className="size-4" />
                         </span>
