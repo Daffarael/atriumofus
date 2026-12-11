@@ -36,5 +36,6 @@ export const livePoseRegistry = {
 
   // Titik pertemuan telapak tangan saat menggenggam tangan
   handMeetPoint: new THREE.Vector3(),
+  handMeetYaw: 0,
   handMeetActive: false,
 };

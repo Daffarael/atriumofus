@@ -373,7 +373,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     } else if (isConnected && remote) {
       // Saat menggenggam tangan, selalu rapatkan posisi tepat berdampingan (Dapa kiri, Najemy kanan)
       const remoteFresh = Date.now() - remote.updatedAt < 2500;
-      const pairSpacing = 0.4;
+      const pairSpacing = 0.5;
       const sideSign = activeRole === 'dapa' ? -1 : 1;
       const partnerRightX = Math.cos(remote.yaw);
       const partnerRightZ = -Math.sin(remote.yaw);

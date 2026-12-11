@@ -75,6 +75,85 @@ function aimBoneTowardWorldPoint(
   upperBone.quaternion.slerp(tmpQ2, blend);
 }
 
+function orientBoneBasisWorld(
+  bone: THREE.Object3D,
+  yWorld: THREE.Vector3,
+  zHintWorld: THREE.Vector3,
+  blend: number,
+  xTmp: THREE.Vector3,
+  yTmp: THREE.Vector3,
+  zTmp: THREE.Vector3,
+  mTmp: THREE.Matrix4,
+  qWorldTmp: THREE.Quaternion,
+  qParentInvTmp: THREE.Quaternion
+) {
+  if (!bone.parent) return;
+  bone.parent.updateMatrixWorld(true);
+  yTmp.copy(yWorld);
+  if (yTmp.lengthSq() < 1e-6) return;
+  yTmp.normalize();
+
+  zTmp.copy(zHintWorld).addScaledVector(yTmp, -zHintWorld.dot(yTmp));
+  if (zTmp.lengthSq() < 1e-6) return;
+  zTmp.normalize();
+
+  xTmp.crossVectors(yTmp, zTmp);
+  if (xTmp.lengthSq() < 1e-6) return;
+  xTmp.normalize();
+
+  mTmp.makeBasis(xTmp, yTmp, zTmp);
+  qWorldTmp.setFromRotationMatrix(mTmp);
+
+  bone.parent.getWorldQuaternion(qParentInvTmp).invert();
+  qWorldTmp.premultiply(qParentInvTmp);
+  bone.quaternion.slerp(qWorldTmp, blend);
+}
+
+function solveTwoBoneElbowWorld(
+  shoulderPos: THREE.Vector3,
+  wristPos: THREE.Vector3,
+  len1: number,
+  len2: number,
+  poleHintWorld: THREE.Vector3,
+  elbowOut: THREE.Vector3,
+  dirTmp: THREE.Vector3,
+  bendTmp: THREE.Vector3
+) {
+  dirTmp.subVectors(wristPos, shoulderPos);
+  const rawDist = dirTmp.length();
+  if (rawDist < 1e-5) {
+    elbowOut.copy(shoulderPos);
+    return;
+  }
+  dirTmp.divideScalar(rawDist);
+
+  const minReach = Math.abs(len1 - len2) + 0.02;
+  const maxReach = (len1 + len2) * 0.982;
+  const dist = THREE.MathUtils.clamp(rawDist, minReach, maxReach);
+  if (rawDist > maxReach) {
+    wristPos.copy(shoulderPos).addScaledVector(dirTmp, dist);
+  }
+
+  const cosA = THREE.MathUtils.clamp(
+    (len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist),
+    -1,
+    1
+  );
+  const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+
+  bendTmp.copy(poleHintWorld).addScaledVector(dirTmp, -poleHintWorld.dot(dirTmp));
+  if (bendTmp.lengthSq() < 1e-6) {
+    bendTmp.set(0, 0, 1);
+  } else {
+    bendTmp.normalize();
+  }
+
+  elbowOut
+    .copy(shoulderPos)
+    .addScaledVector(dirTmp, len1 * cosA)
+    .addScaledVector(bendTmp, len1 * sinA);
+}
+
 /**
  * Avatar Manusia 3D Realistis:
  * - Memuat model GLB + animasi skeletal Idle & Walk halus.
@@ -107,14 +186,26 @@ export function CoupleAvatarRig({
   const currentYawRef = useRef(Math.PI);
   const initializedPosRef = useRef(false);
   const activeActionRef = useRef<'idle' | 'walk'>('idle');
+  const claspBlendRef = useRef(0);
 
   const vA = useMemo(() => new THREE.Vector3(), []);
   const vB = useMemo(() => new THREE.Vector3(), []);
+  const vC = useMemo(() => new THREE.Vector3(), []);
   const vDir = useMemo(() => new THREE.Vector3(), []);
   const vDes = useMemo(() => new THREE.Vector3(), []);
   const vElbow = useMemo(() => new THREE.Vector3(), []);
   const vWrist = useMemo(() => new THREE.Vector3(), []);
-  const vPalmAim = useMemo(() => new THREE.Vector3(), []);
+  const vPalm = useMemo(() => new THREE.Vector3(), []);
+  const vFwd = useMemo(() => new THREE.Vector3(), []);
+  const vRight = useMemo(() => new THREE.Vector3(), []);
+  const vUp = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const vPole = useMemo(() => new THREE.Vector3(), []);
+  const vFingY = useMemo(() => new THREE.Vector3(), []);
+  const vPalmZ = useMemo(() => new THREE.Vector3(), []);
+  const vBasisX = useMemo(() => new THREE.Vector3(), []);
+  const vBasisY = useMemo(() => new THREE.Vector3(), []);
+  const vBasisZ = useMemo(() => new THREE.Vector3(), []);
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
   const q1 = useMemo(() => new THREE.Quaternion(), []);
   const q2 = useMemo(() => new THREE.Quaternion(), []);
   const q3 = useMemo(() => new THREE.Quaternion(), []);
@@ -148,22 +239,32 @@ export function CoupleAvatarRig({
     cloned.position.y = -b2.min.y;
 
     const side = role === 'dapa' ? 'Right' : 'Left';
-    const fingerCurlBones = [
-      `${side}HandIndex1`,
-      `${side}HandIndex2`,
-      `${side}HandMiddle1`,
-      `${side}HandMiddle2`,
-      `${side}HandRing1`,
-      `${side}HandRing2`,
-      `${side}HandPinky1`,
-      `${side}HandPinky2`,
-    ]
-      .map((name) => cloned.getObjectByName(name))
-      .filter((b): b is THREE.Object3D => Boolean(b));
+    const getFingerBones = (suffix: string) =>
+      ['Index', 'Middle', 'Ring', 'Pinky']
+        .map((f) => cloned.getObjectByName(`${side}Hand${f}${suffix}`))
+        .filter((b): b is THREE.Object3D => Boolean(b));
 
-    const thumbBones = [`${side}HandThumb1`, `${side}HandThumb2`]
-      .map((name) => cloned.getObjectByName(name))
-      .filter((b): b is THREE.Object3D => Boolean(b));
+    const proximalBones = getFingerBones('1');
+    const middleBones = getFingerBones('2');
+    const distalBones = getFingerBones('3');
+    const thumb1 = cloned.getObjectByName(`${side}HandThumb1`) || null;
+    const thumb2 = cloned.getObjectByName(`${side}HandThumb2`) || null;
+    const thumb3 = cloned.getObjectByName(`${side}HandThumb3`) || null;
+    const index1 = cloned.getObjectByName(`${side}HandIndex1`) || null;
+    const pinky1 = cloned.getObjectByName(`${side}HandPinky1`) || null;
+
+    const allFingerBones = [
+      ...proximalBones,
+      ...middleBones,
+      ...distalBones,
+      thumb1,
+      thumb2,
+      thumb3,
+    ].filter((b): b is THREE.Object3D => Boolean(b));
+
+    for (const fb of allFingerBones) {
+      fb.userData.restQuat = fb.quaternion.clone();
+    }
 
     return {
       clonedScene: cloned,
@@ -171,9 +272,15 @@ export function CoupleAvatarRig({
         arm: cloned.getObjectByName(`${side}Arm`) || null,
         foreArm: cloned.getObjectByName(`${side}ForeArm`) || null,
         hand: cloned.getObjectByName(`${side}Hand`) || null,
-        middle1: cloned.getObjectByName(`${side}HandMiddle1`) || null,
-        fingerCurlBones,
-        thumbBones,
+        proximalBones,
+        middleBones,
+        distalBones,
+        thumb1,
+        thumb2,
+        thumb3,
+        index1,
+        pinky1,
+        allFingerBones,
       },
     };
   }, [avatarGltf.scene, role]);
@@ -208,8 +315,15 @@ export function CoupleAvatarRig({
     const pose = poseSource();
     if (!rootGroupRef.current) return;
 
+    for (const fb of bones.allFingerBones) {
+      if (fb.userData.restQuat) {
+        fb.quaternion.copy(fb.userData.restQuat as THREE.Quaternion);
+      }
+    }
+
     if (!pose) {
       initializedPosRef.current = false;
+      claspBlendRef.current = 0;
       rootGroupRef.current.visible = false;
       animSetup.mixer.update(dt);
       return;
@@ -277,27 +391,80 @@ export function CoupleAvatarRig({
 
     animSetup.mixer.update(dt);
 
-    // Genggam Tangan Penuh: Arm -> ForeArm -> Hand (telapak tepat bertemu) + jari menekuk menggenggam
-    if (handHoldActive && handTarget && bones.arm && bones.foreArm && bones.hand) {
-      bones.arm.getWorldPosition(vA);
+    // Genggam Tangan Penuh: 2-Bone Arm IK + Orientasi Telapak Berhadapan + Tekukan Jari & Ibu Jari Realistis
+    if (!handHoldActive || !handTarget) {
+      claspBlendRef.current = 0;
+      return;
+    }
 
-      // Pergelangan tangan berhenti ~4 cm di sisi masing-masing sebelum titik pusat genggaman agar telapak bertaut pas
-      vDir.subVectors(vA, handTarget);
-      vDir.y = 0;
-      if (vDir.lengthSq() > 1e-5) {
-        vDir.normalize();
+    if (bones.arm && bones.foreArm && bones.hand) {
+      claspBlendRef.current = THREE.MathUtils.lerp(
+        claspBlendRef.current,
+        1,
+        1 - Math.exp(-16 * dt)
+      );
+      const blend = claspBlendRef.current;
+
+      const isDapa = role === 'dapa';
+      const sideSign = isDapa ? -1 : 1;
+      const meetYaw = livePoseRegistry.handMeetYaw;
+      vFwd.set(-Math.sin(meetYaw), 0, -Math.cos(meetYaw));
+      vRight.set(Math.cos(meetYaw), 0, -Math.sin(meetYaw));
+
+      // Arah jari menggantung rileks ke bawah sedikit ke depan dan sedikit ke tengah
+      vFingY
+        .copy(vRight)
+        .multiplyScalar(-0.08 * sideSign)
+        .addScaledVector(vUp, -0.94)
+        .addScaledVector(vFwd, 0.32)
+        .normalize();
+
+      // Telapak tangan saling berhadapan rapat: Dapa menghadap belakang-bawah, Najemy menghadap depan-atas
+      if (isDapa) {
+        vPalmZ
+          .copy(vFwd)
+          .multiplyScalar(-0.98)
+          .addScaledVector(vUp, -0.2)
+          .addScaledVector(vRight, 0.06);
+      } else {
+        vPalmZ
+          .copy(vFwd)
+          .multiplyScalar(0.98)
+          .addScaledVector(vUp, 0.2)
+          .addScaledVector(vRight, -0.06);
       }
-      vWrist.copy(handTarget).addScaledVector(vDir, 0.042);
+      vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
 
-      // Siku menekuk turun natural
-      vElbow.lerpVectors(vA, vWrist, 0.5);
-      vElbow.y -= 0.09;
+      // Pusat telapak masing-masing terpisah ~2.4 cm agar kulit saling menempel pas tanpa tembus
+      vPalm
+        .copy(handTarget)
+        .addScaledVector(vPalmZ, -0.012)
+        .addScaledVector(vRight, 0.006 * sideSign);
+
+      // Pergelangan tangan tepat di atas pangkal telapak mengikuti arah lengan bawah
+      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.048 : 0.046));
+
+      // Ukur panjang lengan riil dari pose animasi saat ini lalu hitung siku dengan 2-Bone IK
+      bones.arm.getWorldPosition(vA);
+      bones.foreArm.getWorldPosition(vB);
+      bones.hand.getWorldPosition(vC);
+      const len1 = Math.max(0.18, vA.distanceTo(vB));
+      const len2 = Math.max(0.18, vB.distanceTo(vC));
+
+      vPole
+        .copy(vFwd)
+        .multiplyScalar(-0.92)
+        .addScaledVector(vRight, 0.22 * sideSign)
+        .addScaledVector(vUp, -0.18)
+        .normalize();
+
+      solveTwoBoneElbowWorld(vA, vWrist, len1, len2, vPole, vElbow, vDir, vDes);
 
       aimBoneTowardWorldPoint(
         bones.arm,
         bones.foreArm,
         vElbow,
-        0.95,
+        0.96 * blend,
         vA,
         vB,
         vDir,
@@ -306,45 +473,60 @@ export function CoupleAvatarRig({
         q2,
         q3
       );
-      aimBoneTowardWorldPoint(
-        bones.foreArm,
-        bones.hand,
-        vWrist,
-        0.98,
-        vA,
-        vB,
-        vDir,
-        vDes,
-        q1,
-        q2,
-        q3
-      );
-
-      // Arahkan telapak tangan langsung menaut ke tengah genggaman (sedikit melewati titik tengah)
-      if (bones.middle1) {
-        vPalmAim.copy(handTarget);
-        vPalmAim.y -= 0.015;
-        aimBoneTowardWorldPoint(
-          bones.hand,
-          bones.middle1,
-          vPalmAim,
-          0.92,
-          vA,
-          vB,
+      bones.arm.updateMatrixWorld(true);
+      bones.foreArm.getWorldPosition(vB);
+      vDir.subVectors(vWrist, vB);
+      if (vDir.lengthSq() > 1e-6) {
+        orientBoneBasisWorld(
+          bones.foreArm,
           vDir,
-          vDes,
+          vPalmZ,
+          0.96 * blend,
+          vBasisX,
+          vBasisY,
+          vBasisZ,
+          m4,
           q1,
-          q2,
-          q3
+          q2
         );
       }
+      bones.foreArm.updateMatrixWorld(true);
 
-      // Tekuk keempat jari & ibu jari agar tangan benar-benar mengepal/menggenggam lembut
-      for (const fBone of bones.fingerCurlBones) {
-        fBone.rotation.x = Math.min(1.05, fBone.rotation.x + 0.65);
+      // Putar orientasi telapak tangan utuh agar kedua telapak bertaut tepat berhadapan
+      orientBoneBasisWorld(
+        bones.hand,
+        vFingY,
+        vPalmZ,
+        0.97 * blend,
+        vBasisX,
+        vBasisY,
+        vBasisZ,
+        m4,
+        q1,
+        q2
+      );
+
+      // Rapikan jari ke dalam (adduksi ringan) dan tekuk melingkar memeluk punggung tangan pasangan
+      const adduct = (isDapa ? 0.065 : -0.065) * blend;
+      if (bones.index1) bones.index1.rotateZ(adduct);
+      if (bones.pinky1) bones.pinky1.rotateZ(-adduct);
+
+      for (const b of bones.proximalBones) b.rotateX(0.68 * blend);
+      for (const b of bones.middleBones) b.rotateX(1.06 * blend);
+      for (const b of bones.distalBones) b.rotateX(0.84 * blend);
+
+      const tSign = isDapa ? 1 : -1;
+      if (bones.thumb1) {
+        bones.thumb1.rotateZ(0.52 * tSign * blend);
+        bones.thumb1.rotateX(0.26 * blend);
       }
-      for (const tBone of bones.thumbBones) {
-        tBone.rotation.x = Math.min(0.85, tBone.rotation.x + 0.42);
+      if (bones.thumb2) {
+        bones.thumb2.rotateZ(0.28 * tSign * blend);
+        bones.thumb2.rotateX(0.4 * blend);
+      }
+      if (bones.thumb3) {
+        bones.thumb3.rotateZ(0.14 * tSign * blend);
+        bones.thumb3.rotateX(0.3 * blend);
       }
     }
   });
