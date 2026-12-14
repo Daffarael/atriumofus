@@ -1,16 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 import { livePoseRegistry } from '../../lib/livePoseRegistry';
 import { CoupleAvatarRig } from './CoupleAvatarRig';
-
-function avgAngle(a: number, b: number): number {
-  let diff = b - a;
-  while (diff > Math.PI) diff -= Math.PI * 2;
-  while (diff < -Math.PI) diff += Math.PI * 2;
-  return a + diff * 0.5;
-}
 
 /**
  * Mengelola dua avatar realistis di dalam museum (Diri Sendiri + Pasangan):
@@ -29,7 +21,6 @@ export function AvatarPresenceLayer() {
   const handHoldState = useMuseumStore((s) => s.handHoldState);
   const releaseCloudNotice = useMuseumStore((s) => s.releaseCloudNotice);
 
-  const meetTarget = useMemo(() => new THREE.Vector3(), []);
   const requestPartnerSync = useMuseumStore((s) => s.requestPartnerSync);
 
   // Selama pasangan sudah online tapi posenya belum diterima, minta kirim ulang tiap 0,5 detik
@@ -44,37 +35,12 @@ export function AvatarPresenceLayer() {
   const partnerRole = activeRole === 'dapa' ? 'najemy' : 'dapa';
   const showSelfAvatar = hasEntered && viewMode === 'third' && focusedFrameIdx === null;
 
-  useFrame(({ clock }) => {
-    if (!hasEntered || !partnerOnline || !isHolding || !livePoseRegistry.remote) {
+  useFrame(() => {
+    if (!hasEntered || !partnerOnline || !isHolding) {
       livePoseRegistry.handMeetActive = false;
-      return;
+      livePoseRegistry.handLocked = false;
+      livePoseRegistry.lockedRemote = null;
     }
-
-    const loc = livePoseRegistry.renderedLocal;
-    const rem = livePoseRegistry.renderedRemote || livePoseRegistry.remote;
-
-    const midX = (loc.x + rem.x) * 0.5;
-    const midZ = (loc.z + rem.z) * 0.5;
-    const sharedYaw = avgAngle(loc.yaw, rem.yaw);
-    const fwdX = -Math.sin(sharedYaw);
-    const fwdZ = -Math.cos(sharedYaw);
-    const rightX = Math.cos(sharedYaw);
-    const rightZ = -Math.sin(sharedYaw);
-
-    const isWalking =
-      livePoseRegistry.local.isMoving || livePoseRegistry.remote.isMoving;
-    const sway = isWalking
-      ? Math.sin(clock.elapsedTime * 6.8) * 0.045
-      : Math.sin(clock.elapsedTime * 1.4) * 0.006;
-
-    meetTarget.set(
-      midX + rightX * 0.015 + fwdX * (0.09 + sway),
-      0.905 + Math.abs(sway) * 0.16,
-      midZ + rightZ * 0.015 + fwdZ * (0.09 + sway)
-    );
-    livePoseRegistry.handMeetPoint.copy(meetTarget);
-    livePoseRegistry.handMeetYaw = sharedYaw;
-    livePoseRegistry.handMeetActive = true;
   });
 
   if (!hasEntered || !activeRole) return null;
@@ -103,7 +69,11 @@ export function AvatarPresenceLayer() {
           displayName={partnerDisplayName}
           isLocalPlayer={false}
           visible={focusedFrameIdx === null}
-          poseSource={() => livePoseRegistry.remote}
+          poseSource={() =>
+            isHolding && livePoseRegistry.lockedRemote
+              ? livePoseRegistry.lockedRemote
+              : livePoseRegistry.remote
+          }
           poseReady={partnerPoseReady}
           handTarget={isHolding ? livePoseRegistry.handMeetPoint : null}
           handHoldActive={isHolding}

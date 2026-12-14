@@ -87,6 +87,12 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   const wasMovingRef = useRef(false);
   const lastNonceRef = useRef<number | null>(null);
   const wasFocusedRef = useRef(false);
+  const smoothRemotePosRef = useRef(new THREE.Vector3());
+  const smoothRemoteYawRef = useRef(0);
+  const smoothRemoteInitRef = useRef(false);
+  const wasConnectedRef = useRef(false);
+  const pairPullRef = useRef(0);
+  const connectStartLocalRef = useRef({ x: 0, z: 0, yaw: 0 });
 
   const euler = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
   const targetFocusPos = useMemo(() => new THREE.Vector3(), []);
@@ -126,6 +132,13 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     setPlayerTelemetry(standPos.current.z);
 
     const syncStaticPose = (force = false) => {
+      const st = useMuseumStore.getState();
+      const holding = st.handHoldState === 'connected';
+      if (holding && st.activeRole) {
+        livePoseRegistry.handLeaderRole = st.activeRole;
+        livePoseRegistry.localLeadClaimedAt = Date.now();
+      }
+      const leading = holding && st.activeRole === livePoseRegistry.handLeaderRole;
       livePoseRegistry.local = {
         x: standPos.current.x,
         y: 0,
@@ -133,8 +146,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         yaw: avatarYawRef.current,
         isMoving: false,
         walkingSpeed: 0,
-        isHoldingHands: useMuseumStore.getState().handHoldState === 'connected',
-        isLeading: false,
+        isHoldingHands: holding,
+        isLeading: leading,
         updatedAt: Date.now(),
       };
       publishLocalPose(
@@ -145,7 +158,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           yaw: avatarYawRef.current,
           isMoving: false,
           walkingSpeed: 0,
-          isLeading: false,
+          isLeading: leading,
         },
         force
       );
@@ -245,6 +258,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
 
     const emitIdleHeartbeat = (elapsed: number, interval: number) => {
       wasMovingRef.current = false;
+      const holding = handHoldState === 'connected';
+      const leading = holding && activeRole === livePoseRegistry.handLeaderRole;
       livePoseRegistry.local = {
         x: standPos.current.x,
         y: 0,
@@ -252,8 +267,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         yaw: avatarYawRef.current,
         isMoving: false,
         walkingSpeed: 0,
-        isHoldingHands: handHoldState === 'connected',
-        isLeading: false,
+        isHoldingHands: holding,
+        isLeading: leading,
         updatedAt: Date.now(),
       };
       if (hasEntered && elapsed - lastPoseHeartbeatRef.current > interval) {
@@ -265,7 +280,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           yaw: avatarYawRef.current,
           isMoving: false,
           walkingSpeed: 0,
-          isLeading: false,
+          isLeading: leading,
         });
       }
     };
@@ -303,30 +318,52 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       camPosSmoothRef.current.copy(camera.position);
     }
 
-    if (!canWalkFree) {
-      emitIdleHeartbeat(state.clock.elapsedTime, 0.45);
-      return;
+    if (!hasEntered) return;
+
+    const remote = livePoseRegistry.remote;
+    if (!remote) {
+      smoothRemoteInitRef.current = false;
+    } else if (!smoothRemoteInitRef.current) {
+      smoothRemotePosRef.current.set(remote.x, 0, remote.z);
+      smoothRemoteYawRef.current = remote.yaw;
+      smoothRemoteInitRef.current = true;
+    } else {
+      const rAlpha = 1 - Math.exp(-15 * dt);
+      smoothRemotePosRef.current.x = THREE.MathUtils.lerp(
+        smoothRemotePosRef.current.x,
+        remote.x,
+        rAlpha
+      );
+      smoothRemotePosRef.current.z = THREE.MathUtils.lerp(
+        smoothRemotePosRef.current.z,
+        remote.z,
+        rAlpha
+      );
+      smoothRemoteYawRef.current = lerpAngle(smoothRemoteYawRef.current, remote.yaw, rAlpha);
     }
 
     // 2. Hitung rotasi pandangan kamera (Panah) & vektor gerak berjalan (WASD)
     const keys = keysRef.current;
-    const lookYaw = (keys.lookLeft ? 1 : 0) - (keys.lookRight ? 1 : 0);
-    const lookPitch = (keys.lookUp ? 1 : 0) - (keys.lookDown ? 1 : 0);
-    if (lookYaw !== 0) {
-      yawRef.current += lookYaw * LOOK_YAW_SPEED * dt;
-    }
-    if (lookPitch !== 0) {
-      pitchRef.current = THREE.MathUtils.clamp(
-        pitchRef.current + lookPitch * LOOK_PITCH_SPEED * dt,
-        PITCH_MIN,
-        PITCH_MAX
-      );
+    if (canWalkFree) {
+      const lookYaw = (keys.lookLeft ? 1 : 0) - (keys.lookRight ? 1 : 0);
+      const lookPitch = (keys.lookUp ? 1 : 0) - (keys.lookDown ? 1 : 0);
+      if (lookYaw !== 0) {
+        yawRef.current += lookYaw * LOOK_YAW_SPEED * dt;
+      }
+      if (lookPitch !== 0) {
+        pitchRef.current = THREE.MathUtils.clamp(
+          pitchRef.current + lookPitch * LOOK_PITCH_SPEED * dt,
+          PITCH_MIN,
+          PITCH_MAX
+        );
+      }
     }
 
     const joy = useMuseumStore.getState().joystickVector;
-
-    const moveForward = (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0) + joy.y;
-    const moveRight = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + joy.x;
+    const moveForward = canWalkFree
+      ? (keys.forward ? 1 : 0) - (keys.backward ? 1 : 0) + joy.y
+      : 0;
+    const moveRight = canWalkFree ? (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + joy.x : 0;
 
     const fwdX = -Math.sin(yawRef.current);
     const fwdZ = -Math.cos(yawRef.current);
@@ -341,120 +378,269 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     let walkingSpeed = 0;
     let isLeading = false;
 
-    const remote = livePoseRegistry.remote;
-    const isConnected = handHoldState === 'connected' && Boolean(remote);
+    const PAIR_SPACING = 0.48;
+    const isConnected = handHoldState === 'connected' && Boolean(remote) && Boolean(activeRole);
 
-    if (mag > 0.01) {
-      if (mag > 1) {
-        vx /= mag;
-        vz /= mag;
-      }
-      const speed = keys.sprint ? SPRINT_SPEED : WALK_SPEED;
-      const stepX = vx * speed * dt;
-      const stepZ = vz * speed * dt;
+    if (!isConnected) {
+      wasConnectedRef.current = false;
+      pairPullRef.current = 0;
+      livePoseRegistry.lockedRemote = null;
+      livePoseRegistry.handLocked = false;
+      livePoseRegistry.handMeetActive = false;
 
-      const nextX = standPos.current.x + stepX;
-      if (!isColliding(nextX, standPos.current.z, layout)) {
-        standPos.current.x = nextX;
-      }
-
-      const nextZ = standPos.current.z + stepZ;
-      if (!isColliding(standPos.current.x, nextZ, layout)) {
-        standPos.current.z = nextZ;
-      }
-
-      isMoving = true;
-      walkingSpeed = speed;
-      isLeading = isConnected;
-
-      const targetMoveYaw = Math.atan2(-vx, -vz);
-      avatarYawRef.current = lerpAngle(avatarYawRef.current, targetMoveYaw, 1 - Math.exp(-12 * dt));
-      headBobRef.current += dt * (keys.sprint ? 10.5 : 7.5);
-    } else if (isConnected && remote) {
-      // Saat menggenggam tangan, selalu rapatkan posisi tepat berdampingan (Dapa kiri, Najemy kanan)
-      const remoteFresh = Date.now() - remote.updatedAt < 2500;
-      const pairSpacing = 0.5;
-      const sideSign = activeRole === 'dapa' ? -1 : 1;
-      const partnerRightX = Math.cos(remote.yaw);
-      const partnerRightZ = -Math.sin(remote.yaw);
-
-      const destX = remote.x + partnerRightX * pairSpacing * sideSign;
-      const destZ = remote.z + partnerRightZ * pairSpacing * sideSign;
-      const gapToDest = Math.hypot(destX - standPos.current.x, destZ - standPos.current.z);
-
-      let yawDiff = remote.yaw - avatarYawRef.current;
-      while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
-      while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-
-      // Najemy selalu merapat ke Dapa. Dapa ikut merapat bila jarak melebihi jangkauan tangan
-      // atau data pasangan sudah basi (tab pasangan tidak aktif), supaya genggaman tidak pernah lepas.
-      const remoteStale = Date.now() - remote.updatedAt > 1200;
-      const dapaShouldClose =
-        activeRole === 'dapa' && (gapToDest > 0.55 || (remoteStale && gapToDest > 0.04));
-      const shouldFollowPartner =
-        (remote.isLeading && remoteFresh) ||
-        (!remote.isLeading &&
-          ((activeRole === 'najemy' && (gapToDest > 0.04 || Math.abs(yawDiff) > 0.04)) ||
-            dapaShouldClose));
-
-      if (shouldFollowPartner) {
-        const followAlpha = 1 - Math.exp(-(activeRole === 'dapa' && !remote.isLeading ? 9 : 14) * dt);
-        const lerpX = THREE.MathUtils.lerp(standPos.current.x, destX, followAlpha);
-        const lerpZ = THREE.MathUtils.lerp(standPos.current.z, destZ, followAlpha);
-
-        if (!isColliding(lerpX, standPos.current.z, layout, 0.34)) {
-          standPos.current.x = lerpX;
+      if (mag > 0.01) {
+        if (mag > 1) {
+          vx /= mag;
+          vz /= mag;
         }
-        if (!isColliding(standPos.current.x, lerpZ, layout, 0.34)) {
-          standPos.current.z = lerpZ;
+        const speed = keys.sprint ? SPRINT_SPEED : WALK_SPEED;
+        const nextX = standPos.current.x + vx * speed * dt;
+        if (!isColliding(nextX, standPos.current.z, layout)) {
+          standPos.current.x = nextX;
         }
-        avatarYawRef.current = lerpAngle(avatarYawRef.current, remote.yaw, followAlpha);
-        isMoving = remote.isMoving || gapToDest > 0.14;
-        walkingSpeed = remote.isMoving ? remote.walkingSpeed : 3.2;
-      } else if (viewMode === 'first' && activeRole === 'dapa') {
-        avatarYawRef.current = lerpAngle(avatarYawRef.current, yawRef.current, 1 - Math.exp(-6 * dt));
+        const nextZ = standPos.current.z + vz * speed * dt;
+        if (!isColliding(standPos.current.x, nextZ, layout)) {
+          standPos.current.z = nextZ;
+        }
+        isMoving = true;
+        walkingSpeed = speed;
+        const targetMoveYaw = Math.atan2(-vx, -vz);
+        avatarYawRef.current = lerpAngle(
+          avatarYawRef.current,
+          targetMoveYaw,
+          1 - Math.exp(-12 * dt)
+        );
+        headBobRef.current += dt * (keys.sprint ? 10.5 : 7.5);
+      } else {
+        if (viewMode === 'first') {
+          avatarYawRef.current = lerpAngle(
+            avatarYawRef.current,
+            yawRef.current,
+            1 - Math.exp(-8 * dt)
+          );
+        }
+        headBobRef.current = THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);
       }
-      headBobRef.current = THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);
-    } else {
-      // Di mode 3rd-Person, biarkan tubuh tetap menghadap posenya saat diam agar W A S D / mouse bisa memutar kamera melihat bagian depan & samping karakter
-      if (viewMode === 'first') {
-        avatarYawRef.current = lerpAngle(avatarYawRef.current, yawRef.current, 1 - Math.exp(-8 * dt));
+    } else if (remote && activeRole) {
+      // Mode Bergandengan Terkunci (0-lag Coupled Pair): kedua avatar bergerak sebagai satu kesatuan,
+      // tidak mungkin terlepas sama sekali sampai salah satu menekan H.
+      if (!wasConnectedRef.current) {
+        wasConnectedRef.current = true;
+        pairPullRef.current = 0;
+        connectStartLocalRef.current = {
+          x: standPos.current.x,
+          z: standPos.current.z,
+          yaw: avatarYawRef.current,
+        };
       }
-      headBobRef.current = THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);
+
+      pairPullRef.current = Math.min(1, pairPullRef.current + dt * 5.2);
+      const pullEase = pairPullRef.current * pairPullRef.current * (3 - 2 * pairPullRef.current);
+
+      const dapaSimultaneousLead =
+        activeRole === 'najemy' &&
+        remote.isMoving &&
+        remote.isLeading &&
+        Date.now() - remote.updatedAt < 600;
+
+      if (mag > 0.01 && !dapaSimultaneousLead) {
+        livePoseRegistry.handLeaderRole = activeRole;
+        livePoseRegistry.localLeadClaimedAt = Date.now();
+      }
+
+      const amLeader = livePoseRegistry.handLeaderRole === activeRole;
+      const mySideSign = activeRole === 'dapa' ? -1 : 1;
+      const partnerSideSign = -mySideSign;
+
+      if (amLeader) {
+        isLeading = true;
+        if (mag > 0.01) {
+          if (mag > 1) {
+            vx /= mag;
+            vz /= mag;
+          }
+          const speed = keys.sprint ? SPRINT_SPEED : WALK_SPEED;
+          const stepX = vx * speed * dt;
+          const stepZ = vz * speed * dt;
+
+          const curPRightX = Math.cos(avatarYawRef.current);
+          const curPRightZ = -Math.sin(avatarYawRef.current);
+          const pOffX = curPRightX * PAIR_SPACING * partnerSideSign;
+          const pOffZ = curPRightZ * PAIR_SPACING * partnerSideSign;
+          const partnerAlreadyBlocked = isColliding(
+            standPos.current.x + pOffX,
+            standPos.current.z + pOffZ,
+            layout,
+            0.26
+          );
+
+          const nextX = standPos.current.x + stepX;
+          if (
+            !isColliding(nextX, standPos.current.z, layout, 0.28) &&
+            (partnerAlreadyBlocked ||
+              !isColliding(nextX + pOffX, standPos.current.z + pOffZ, layout, 0.26))
+          ) {
+            standPos.current.x = nextX;
+          }
+
+          const nextZ = standPos.current.z + stepZ;
+          if (
+            !isColliding(standPos.current.x, nextZ, layout, 0.28) &&
+            (partnerAlreadyBlocked ||
+              !isColliding(standPos.current.x + pOffX, nextZ + pOffZ, layout, 0.26))
+          ) {
+            standPos.current.z = nextZ;
+          }
+
+          isMoving = true;
+          walkingSpeed = speed;
+          const targetMoveYaw = Math.atan2(-vx, -vz);
+          avatarYawRef.current = lerpAngle(
+            avatarYawRef.current,
+            targetMoveYaw,
+            1 - Math.exp(-12 * dt)
+          );
+          headBobRef.current += dt * (keys.sprint ? 10.5 : 7.5);
+        } else {
+          if (viewMode === 'first') {
+            avatarYawRef.current = lerpAngle(
+              avatarYawRef.current,
+              yawRef.current,
+              1 - Math.exp(-6 * dt)
+            );
+          }
+          headBobRef.current = THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);
+        }
+
+        const pRightX = Math.cos(avatarYawRef.current);
+        const pRightZ = -Math.sin(avatarYawRef.current);
+        const targetPartnerX = standPos.current.x + pRightX * PAIR_SPACING * partnerSideSign;
+        const targetPartnerZ = standPos.current.z + pRightZ * PAIR_SPACING * partnerSideSign;
+
+        const rx =
+          pullEase >= 1
+            ? targetPartnerX
+            : THREE.MathUtils.lerp(smoothRemotePosRef.current.x, targetPartnerX, pullEase);
+        const rz =
+          pullEase >= 1
+            ? targetPartnerZ
+            : THREE.MathUtils.lerp(smoothRemotePosRef.current.z, targetPartnerZ, pullEase);
+        const ryaw =
+          pullEase >= 1
+            ? avatarYawRef.current
+            : lerpAngle(smoothRemoteYawRef.current, avatarYawRef.current, pullEase);
+
+        livePoseRegistry.lockedRemote = {
+          x: rx,
+          y: 0,
+          z: rz,
+          yaw: ryaw,
+          isMoving: isMoving || pullEase < 0.98,
+          walkingSpeed: isMoving ? walkingSpeed : WALK_SPEED,
+          isHoldingHands: true,
+          isLeading: false,
+          updatedAt: Date.now(),
+        };
+      } else {
+        isLeading = false;
+        const ax = smoothRemotePosRef.current.x;
+        const az = smoothRemotePosRef.current.z;
+        const ayaw = smoothRemoteYawRef.current;
+
+        const aRightX = Math.cos(ayaw);
+        const aRightZ = -Math.sin(ayaw);
+        const myTargetX = ax + aRightX * PAIR_SPACING * mySideSign;
+        const myTargetZ = az + aRightZ * PAIR_SPACING * mySideSign;
+
+        standPos.current.x =
+          pullEase >= 1
+            ? myTargetX
+            : THREE.MathUtils.lerp(connectStartLocalRef.current.x, myTargetX, pullEase);
+        standPos.current.z =
+          pullEase >= 1
+            ? myTargetZ
+            : THREE.MathUtils.lerp(connectStartLocalRef.current.z, myTargetZ, pullEase);
+        avatarYawRef.current =
+          pullEase >= 1
+            ? ayaw
+            : lerpAngle(connectStartLocalRef.current.yaw, ayaw, pullEase);
+
+        isMoving = remote.isMoving || pullEase < 0.98;
+        walkingSpeed = remote.isMoving ? remote.walkingSpeed || WALK_SPEED : WALK_SPEED;
+        headBobRef.current = isMoving
+          ? headBobRef.current + dt * 7.5
+          : THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);
+
+        livePoseRegistry.lockedRemote = {
+          x: ax,
+          y: 0,
+          z: az,
+          yaw: ayaw,
+          isMoving: remote.isMoving,
+          walkingSpeed: remote.walkingSpeed,
+          isHoldingHands: true,
+          isLeading: true,
+          updatedAt: Date.now(),
+        };
+      }
+
+      const lockedRem = livePoseRegistry.lockedRemote;
+      livePoseRegistry.renderedLocal = {
+        x: standPos.current.x,
+        z: standPos.current.z,
+        yaw: avatarYawRef.current,
+      };
+      livePoseRegistry.renderedRemote = {
+        x: lockedRem.x,
+        z: lockedRem.z,
+        yaw: lockedRem.yaw,
+      };
+      livePoseRegistry.handLocked = true;
+
+      const pairDist = Math.hypot(
+        standPos.current.x - lockedRem.x,
+        standPos.current.z - lockedRem.z
+      );
+      if (pairDist <= 0.62) {
+        const sharedYaw = lerpAngle(avatarYawRef.current, lockedRem.yaw, 0.5);
+        const sFwdX = -Math.sin(sharedYaw);
+        const sFwdZ = -Math.cos(sharedYaw);
+        const sRightX = Math.cos(sharedYaw);
+        const sRightZ = -Math.sin(sharedYaw);
+        const midX = (standPos.current.x + lockedRem.x) * 0.5;
+        const midZ = (standPos.current.z + lockedRem.z) * 0.5;
+        const coupleWalking = isMoving || lockedRem.isMoving;
+        const sway = coupleWalking
+          ? Math.sin(state.clock.elapsedTime * 6.8) * 0.042
+          : Math.sin(state.clock.elapsedTime * 1.4) * 0.006;
+
+        livePoseRegistry.handMeetPoint.set(
+          midX + sRightX * 0.015 + sFwdX * (0.09 + sway),
+          0.905 + Math.abs(sway) * 0.15,
+          midZ + sRightZ * 0.015 + sFwdZ * (0.09 + sway)
+        );
+        livePoseRegistry.handMeetYaw = sharedYaw;
+        livePoseRegistry.handMeetActive = true;
+      } else {
+        livePoseRegistry.handMeetActive = false;
+      }
     }
 
-    // Tali genggaman: selama bergandengan, jarak ke pasangan TIDAK boleh melebihi batas.
-    // Berlaku walau terhalang dinding/pagar, supaya tangan tidak pernah terlepas.
-    if (isConnected && remote) {
-      const ldx = standPos.current.x - remote.x;
-      const ldz = standPos.current.z - remote.z;
-      const ldist = Math.hypot(ldx, ldz);
-      const leashMax = mag > 0.01 ? 1.0 : 0.7;
-      if (ldist > 3) {
-        const sSign = activeRole === 'dapa' ? -1 : 1;
-        standPos.current.x = remote.x + Math.cos(remote.yaw) * 0.5 * sSign;
-        standPos.current.z = remote.z - Math.sin(remote.yaw) * 0.5 * sSign;
-        avatarYawRef.current = remote.yaw;
-      } else if (ldist > leashMax) {
-        const k = leashMax / ldist;
-        standPos.current.x = remote.x + ldx * k;
-        standPos.current.z = remote.z + ldz * k;
-      }
-    }
     if (viewMode === 'third') {
       const cosP = Math.cos(pitchRef.current);
       const camFwdX = -Math.sin(yawRef.current) * cosP;
       const camFwdY = Math.sin(pitchRef.current);
       const camFwdZ = -Math.cos(yawRef.current) * cosP;
 
+      const partnerCamPos = livePoseRegistry.lockedRemote || remote;
       // Saat berpegangan tangan, bingkai titik tengah pasangan sehingga kedua tubuh & genggaman tangan terlihat utuh
       const focusCenterX =
-        isConnected && remote
-          ? (standPos.current.x + remote.x) * 0.5
+        isConnected && partnerCamPos
+          ? (standPos.current.x + partnerCamPos.x) * 0.5
           : standPos.current.x + rightX * 0.16;
       const focusCenterZ =
-        isConnected && remote
-          ? (standPos.current.z + remote.z) * 0.5
+        isConnected && partnerCamPos
+          ? (standPos.current.z + partnerCamPos.z) * 0.5
           : standPos.current.z + rightZ * 0.16;
 
       pivotVec.set(focusCenterX, isConnected ? 1.02 : 1.08, focusCenterZ);

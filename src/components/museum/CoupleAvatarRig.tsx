@@ -336,7 +336,7 @@ export function CoupleAvatarRig({
       currentPosRef.current.set(pose.x, 0, pose.z);
       currentYawRef.current = targetModelYaw;
       initializedPosRef.current = true;
-    } else if (isLocalPlayer) {
+    } else if (isLocalPlayer || (handHoldActive && livePoseRegistry.handLocked)) {
       currentPosRef.current.set(pose.x, 0, pose.z);
       currentYawRef.current = targetModelYaw;
     } else {
@@ -392,7 +392,7 @@ export function CoupleAvatarRig({
     animSetup.mixer.update(dt);
 
     // Genggam Tangan Penuh: 2-Bone Arm IK + Orientasi Telapak Berhadapan + Tekukan Jari & Ibu Jari Realistis
-    if (!handHoldActive || !handTarget) {
+    if (!handHoldActive || !livePoseRegistry.handMeetActive || !handTarget) {
       claspBlendRef.current = 0;
       return;
     }

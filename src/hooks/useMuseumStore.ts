@@ -180,7 +180,9 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
       if (!partnerInfo && wasOnline) {
         livePoseRegistry.remote = null;
+        livePoseRegistry.lockedRemote = null;
         livePoseRegistry.renderedRemote = null;
+        livePoseRegistry.handLocked = false;
         livePoseRegistry.handMeetActive = false;
       }
 
@@ -233,6 +235,15 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
       };
 
       const cur = get();
+      if (cur.handHoldState === 'connected' && pose.isLeading) {
+        const recentlyClaimedLocal = Date.now() - livePoseRegistry.localLeadClaimedAt < 800;
+        const dapaPriorityTie =
+          myRole === 'najemy' && pose.isMoving && livePoseRegistry.local.isMoving;
+        if (!recentlyClaimedLocal || dapaPriorityTie) {
+          livePoseRegistry.handLeaderRole = pose.role;
+        }
+      }
+
       if (
         !cur.partnerOnline ||
         !cur.partnerPoseReady ||
@@ -297,6 +308,8 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
         ) {
           realtimeMgr?.leaveRoom();
           livePoseRegistry.remote = null;
+          livePoseRegistry.lockedRemote = null;
+          livePoseRegistry.handLocked = false;
           livePoseRegistry.handMeetActive = false;
           set({
             hasEntered: false,
@@ -314,9 +327,13 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
       if (!state.activeRole || fromRole === state.activeRole) return;
 
       if (type === 'hand_request' || type === 'hand_accept') {
+        const leader = (payload.leaderRole as CoupleRole) || fromRole;
+        livePoseRegistry.handLeaderRole = leader;
         set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
       } else if (type === 'hand_release') {
         livePoseRegistry.handMeetActive = false;
+        livePoseRegistry.handLocked = false;
+        livePoseRegistry.lockedRemote = null;
         const releaser = payload.releasedBy as CoupleRole | undefined;
         const cloud =
           state.handHoldState === 'connected' && (releaser === 'dapa' || releaser === 'najemy')
@@ -536,7 +553,9 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   switchAccountGate: () => {
     realtimeMgr?.leaveRoom();
     livePoseRegistry.remote = null;
+    livePoseRegistry.lockedRemote = null;
     livePoseRegistry.renderedRemote = null;
+    livePoseRegistry.handLocked = false;
     livePoseRegistry.handMeetActive = false;
     set({
       hasEntered: false,
@@ -563,18 +582,24 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     if (!partnerOnline || !activeRole) return;
     if (handHoldState === 'connected') {
       livePoseRegistry.handMeetActive = false;
+      livePoseRegistry.handLocked = false;
+      livePoseRegistry.lockedRemote = null;
       const cloud = buildReleaseCloudNotice(activeRole);
       set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
       realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
     } else {
+      livePoseRegistry.handLeaderRole = activeRole;
+      livePoseRegistry.localLeadClaimedAt = Date.now();
       set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
-      realtimeMgr?.sendEvent('hand_accept', {});
+      realtimeMgr?.sendEvent('hand_accept', { leaderRole: activeRole });
     }
   },
 
   declineOrReleaseHandHold: () => {
     const { handHoldState, activeRole } = get();
     livePoseRegistry.handMeetActive = false;
+    livePoseRegistry.handLocked = false;
+    livePoseRegistry.lockedRemote = null;
     if (handHoldState === 'connected' && activeRole) {
       const cloud = buildReleaseCloudNotice(activeRole);
       set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });

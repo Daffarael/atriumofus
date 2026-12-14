@@ -30,9 +30,15 @@ export const livePoseRegistry = {
   } as LiveAvatarPose,
 
   remote: null as LiveAvatarPose | null,
+  lockedRemote: null as LiveAvatarPose | null,
 
   renderedLocal: { x: 0, z: 2.4, yaw: 0 },
   renderedRemote: null as { x: number; z: number; yaw: number } | null,
+
+  // Status penguncian pasangan saat bergandengan tangan (0-lag coupled pair)
+  handLeaderRole: 'dapa' as 'dapa' | 'najemy',
+  localLeadClaimedAt: 0,
+  handLocked: false,
 
   // Titik pertemuan telapak tangan saat menggenggam tangan
   handMeetPoint: new THREE.Vector3(),
