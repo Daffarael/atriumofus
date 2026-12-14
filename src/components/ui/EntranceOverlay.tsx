@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { ENV_CONFIG } from '../../config/env';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 
@@ -216,12 +216,11 @@ export function EntranceOverlay({ onOpenCurator }: EntranceOverlayProps) {
             <button
               type="button"
               onClick={enterMuseum}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#8f673a] px-5 py-3.5 text-sm font-semibold text-[#fffcf7] shadow-sm hover:bg-[#7b572f] active:scale-[0.99] transition"
+              className="flex w-full items-center justify-center rounded-xl bg-[#8f673a] px-5 py-3.5 text-sm font-semibold text-[#fffcf7] shadow-sm hover:bg-[#7b572f] active:scale-[0.99] transition"
             >
               <span>
                 {partnerActive ? `Temui ${partnerActive.displayName} di Museum` : 'Masuk ke Museum'}
               </span>
-              <ArrowRight className="size-4" />
             </button>
           </div>
         )}
