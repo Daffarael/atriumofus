@@ -28,11 +28,9 @@ export function MuseumHUD() {
   const activeRole = useMuseumStore((s) => s.activeRole);
   const partnerOnline = useMuseumStore((s) => s.partnerOnline);
   const partnerDisplayName = useMuseumStore((s) => s.partnerDisplayName);
-  const partnerDistance = useMuseumStore((s) => s.partnerDistance);
   const viewMode = useMuseumStore((s) => s.viewMode);
   const controlMode = useMuseumStore((s) => s.controlMode);
   const quality = useMuseumStore((s) => s.quality);
-  const handHoldState = useMuseumStore((s) => s.handHoldState);
   const focusedFrameIdx = useMuseumStore((s) => s.focusedFrameIdx);
   const currentChapterId = useMuseumStore((s) => s.currentChapterId);
   const chapterDrawerOpen = useMuseumStore((s) => s.chapterDrawerOpen);
@@ -47,8 +45,6 @@ export function MuseumHUD() {
   const toggleViewMode = useMuseumStore((s) => s.toggleViewMode);
   const setControlMode = useMuseumStore((s) => s.setControlMode);
   const setQuality = useMuseumStore((s) => s.setQuality);
-  const requestOrAcceptHandHold = useMuseumStore((s) => s.requestOrAcceptHandHold);
-  const declineOrReleaseHandHold = useMuseumStore((s) => s.declineOrReleaseHandHold);
   const teleportToPartner = useMuseumStore((s) => s.teleportToPartner);
   const setLetterModalOpen = useMuseumStore((s) => s.setLetterModalOpen);
   const setChapterDrawerOpen = useMuseumStore((s) => s.setChapterDrawerOpen);
@@ -145,7 +141,7 @@ export function MuseumHUD() {
           st.toggleViewMode();
           break;
         case 'KeyH': {
-          const closeEnough = st.partnerDistance !== null && st.partnerDistance < 2.5;
+          const closeEnough = st.partnerDistance !== null && st.partnerDistance < 3.0;
           if (st.partnerOnline && (st.handHoldState !== 'none' || closeEnough)) {
             e.preventDefault();
             st.requestOrAcceptHandHold();
@@ -197,7 +193,6 @@ export function MuseumHUD() {
 
   const expectedPartner = activeRole === 'dapa' ? 'Najemy' : 'Dapa';
   const partnerLabel = partnerDisplayName || expectedPartner;
-  const nearPartner = partnerOnline && partnerDistance !== null && partnerDistance < 2.4;
 
   const activeChapter =
     bundle.chapters.find((c) => c.id === currentChapterId) ||
@@ -240,61 +235,6 @@ export function MuseumHUD() {
           </div>
         </div>
       )}
-
-      {/* PANEL INTERAKSI GENGGAM TANGAN */}
-      {focusedFrameIdx === null &&
-        partnerOnline &&
-        handHoldState !== 'none' && (
-          <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 -translate-x-1/2">
-            <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#e3d6c3] bg-[#fcf9f3]/95 px-4 py-2 text-xs text-[#3b2d22] shadow-xl backdrop-blur-md">
-              {handHoldState === 'incoming' ? (
-                <>
-                  <span>
-                    <strong>{partnerLabel}</strong> mengulurkan tangan
-                  </span>
-                  <button
-                    type="button"
-                    onClick={requestOrAcceptHandHold}
-                    className="rounded-full bg-[#8f673a] px-3 py-1 font-semibold text-[#fffcf7] hover:bg-[#7b572f] transition"
-                  >
-                    Terima (H)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-[#dfd2be] px-2.5 py-1 text-[#6f5d4b] hover:bg-[#f2e9da]"
-                  >
-                    Nanti
-                  </button>
-                </>
-              ) : handHoldState === 'outgoing' ? (
-                <>
-                  <span>Menunggu {partnerLabel} menyambut...</span>
-                  <button
-                    type="button"
-                    onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-[#dfd2be] px-2.5 py-0.5 text-[#6f5d4b] hover:bg-[#f2e9da]"
-                  >
-                    Batal
-                  </button>
-                </>
-              ) : handHoldState === 'connected' ? (
-                <>
-                  <span className="font-medium text-[#3b2d22]">
-                    Bergandengan dengan {partnerLabel}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={declineOrReleaseHandHold}
-                    className="rounded-full border border-[#dfd2be] bg-white px-3 py-1 text-[#3b2d22] hover:bg-[#f2e9da] transition"
-                  >
-                    Lepas (H)
-                  </button>
-                </>
-              ) : null}
-            </div>
-          </div>
-        )}
 
       {/* VIRTUAL JOYSTICK KHUSUS LAYAR SENTUH / HP */}
       {focusedFrameIdx === null && <MobileJoystick />}

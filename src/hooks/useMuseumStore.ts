@@ -313,14 +313,7 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
       if (!state.activeRole || fromRole === state.activeRole) return;
 
-      if (type === 'hand_request') {
-        if (state.handHoldState === 'outgoing') {
-          set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
-          realtimeMgr?.sendEvent('hand_accept', {});
-        } else if (state.handHoldState === 'none') {
-          set({ handHoldState: 'incoming', releaseCloudNotice: null });
-        }
-      } else if (type === 'hand_accept') {
+      if (type === 'hand_request' || type === 'hand_accept') {
         set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
       } else if (type === 'hand_release') {
         livePoseRegistry.handMeetActive = false;
@@ -568,21 +561,14 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   requestOrAcceptHandHold: () => {
     const { partnerOnline, handHoldState, activeRole } = get();
     if (!partnerOnline || !activeRole) return;
-    if (handHoldState === 'none') {
-      set({ handHoldState: 'outgoing', releaseCloudNotice: null });
-      realtimeMgr?.sendEvent('hand_request', {});
-    } else if (handHoldState === 'incoming') {
-      set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
-      realtimeMgr?.sendEvent('hand_accept', {});
-    } else if (handHoldState === 'connected') {
+    if (handHoldState === 'connected') {
       livePoseRegistry.handMeetActive = false;
       const cloud = buildReleaseCloudNotice(activeRole);
       set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
       realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
-    } else if (handHoldState === 'outgoing') {
-      livePoseRegistry.handMeetActive = false;
-      set({ handHoldState: 'none', watchTogetherBy: null });
-      realtimeMgr?.sendEvent('hand_release', {});
+    } else {
+      set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
+      realtimeMgr?.sendEvent('hand_accept', {});
     }
   },
 
