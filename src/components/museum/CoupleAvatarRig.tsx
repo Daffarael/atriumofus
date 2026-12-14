@@ -128,7 +128,7 @@ function solveTwoBoneElbowWorld(
   dirTmp.divideScalar(rawDist);
 
   const minReach = Math.abs(len1 - len2) + 0.02;
-  const maxReach = (len1 + len2) * 0.982;
+  const maxReach = (len1 + len2) * 0.996;
   const dist = THREE.MathUtils.clamp(rawDist, minReach, maxReach);
   if (rawDist > maxReach) {
     wristPos.copy(shoulderPos).addScaledVector(dirTmp, dist);
@@ -411,52 +411,45 @@ export function CoupleAvatarRig({
       vFwd.set(-Math.sin(meetYaw), 0, -Math.cos(meetYaw));
       vRight.set(Math.cos(meetYaw), 0, -Math.sin(meetYaw));
 
-      // Arah jari menggantung rileks ke bawah sedikit ke depan dan sedikit ke tengah
-      vFingY
-        .copy(vRight)
-        .multiplyScalar(-0.08 * sideSign)
-        .addScaledVector(vUp, -0.94)
-        .addScaledVector(vFwd, 0.32)
-        .normalize();
-
-      // Telapak tangan saling berhadapan rapat: Dapa menghadap belakang-bawah, Najemy menghadap depan-atas
-      if (isDapa) {
-        vPalmZ
-          .copy(vFwd)
-          .multiplyScalar(-0.98)
-          .addScaledVector(vUp, -0.2)
-          .addScaledVector(vRight, 0.06);
-      } else {
-        vPalmZ
-          .copy(vFwd)
-          .multiplyScalar(0.98)
-          .addScaledVector(vUp, 0.2)
-          .addScaledVector(vRight, -0.06);
-      }
-      vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
-
-      // Jarak telapak mengikuti ketebalan mesh riil (~3.1 cm Dapa + ~2.2 cm Najemy) agar kulit menempel rapat tanpa tembus
-      vPalm
-        .copy(handTarget)
-        .addScaledVector(vPalmZ, isDapa ? -0.029 : -0.027)
-        .addScaledVector(vRight, 0.018 * sideSign)
-        .addScaledVector(vUp, isDapa ? 0 : -0.004);
-
-      // Pergelangan tangan tepat di atas pangkal telapak mengikuti arah lengan bawah
-      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.048 : 0.044));
-
-      // Ukur panjang lengan riil dari pose animasi saat ini lalu hitung siku dengan 2-Bone IK
+      // Ukur posisi bahu & panjang lengan riil dari pose animasi saat ini
       bones.arm.getWorldPosition(vA);
       bones.foreArm.getWorldPosition(vB);
       bones.hand.getWorldPosition(vC);
       const len1 = Math.max(0.18, vA.distanceTo(vB));
       const len2 = Math.max(0.18, vB.distanceTo(vC));
 
+      // Garis lengan lurus natural dari bahu langsung ke titik genggaman agar siku & pergelangan tidak membengkok
+      vPalm.copy(handTarget).addScaledVector(vUp, isDapa ? 0 : -0.012);
+      vFingY.subVectors(vPalm, vA).normalize();
+
+      // Telapak tangan saling berhadapan rapat
+      if (isDapa) {
+        vPalmZ
+          .copy(vFwd)
+          .multiplyScalar(-0.99)
+          .addScaledVector(vUp, -0.08)
+          .addScaledVector(vRight, 0.04);
+      } else {
+        vPalmZ
+          .copy(vFwd)
+          .multiplyScalar(0.99)
+          .addScaledVector(vUp, 0.08)
+          .addScaledVector(vRight, -0.04);
+      }
+      vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
+
+      // Jarak telapak mengikuti ketebalan mesh riil (~3.1 cm Dapa + ~2.2 cm Najemy) agar kulit menempel rapat tanpa tembus
+      vPalm
+        .addScaledVector(vPalmZ, isDapa ? -0.03 : -0.028)
+        .addScaledVector(vRight, 0.022 * sideSign);
+
+      // Pergelangan tangan segaris lurus dengan lengan atas-bawah
+      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.048 : 0.044));
+
       vPole
         .copy(vFwd)
-        .multiplyScalar(-0.92)
-        .addScaledVector(vRight, 0.22 * sideSign)
-        .addScaledVector(vUp, -0.18)
+        .multiplyScalar(-0.98)
+        .addScaledVector(vRight, 0.12 * sideSign)
         .normalize();
 
       solveTwoBoneElbowWorld(vA, vWrist, len1, len2, vPole, vElbow, vDir, vDes);
@@ -478,6 +471,10 @@ export function CoupleAvatarRig({
       bones.foreArm.getWorldPosition(vB);
       vDir.subVectors(vWrist, vB);
       if (vDir.lengthSq() > 1e-6) {
+        vDir.normalize();
+        // Samakan sumbu pergelangan & telapak tangan lurus segaris (0 derajat patah) dengan lengan bawah
+        vFingY.copy(vDir);
+        vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
         orientBoneBasisWorld(
           bones.foreArm,
           vDir,
@@ -493,7 +490,7 @@ export function CoupleAvatarRig({
       }
       bones.foreArm.updateMatrixWorld(true);
 
-      // Putar orientasi telapak tangan utuh agar kedua telapak bertaut tepat berhadapan
+      // Putar orientasi telapak tangan lurus segaris dengan lengan bawah
       orientBoneBasisWorld(
         bones.hand,
         vFingY,
@@ -508,13 +505,13 @@ export function CoupleAvatarRig({
       );
 
       // Rapikan jari ke dalam (adduksi ringan) dan tekuk melingkar pas di luar punggung tangan pasangan
-      const adduct = (isDapa ? 0.045 : -0.045) * blend;
+      const adduct = (isDapa ? 0.04 : -0.04) * blend;
       if (bones.index1) bones.index1.rotateZ(adduct);
       if (bones.pinky1) bones.pinky1.rotateZ(-adduct);
 
-      const proxAngle = (isDapa ? 0.3 : 0.24) * blend;
-      const midAngle = (isDapa ? 0.68 : 0.56) * blend;
-      const distAngle = (isDapa ? 0.58 : 0.48) * blend;
+      const proxAngle = (isDapa ? 0.24 : 0.18) * blend;
+      const midAngle = (isDapa ? 0.62 : 0.5) * blend;
+      const distAngle = (isDapa ? 0.52 : 0.44) * blend;
 
       for (const b of bones.proximalBones) b.rotateX(proxAngle);
       for (const b of bones.middleBones) b.rotateX(midAngle);

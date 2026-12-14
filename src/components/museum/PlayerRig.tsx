@@ -378,7 +378,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     let walkingSpeed = 0;
     let isLeading = false;
 
-    const PAIR_SPACING = 0.48;
+    const PAIR_SPACING = 0.54;
     const isConnected = handHoldState === 'connected' && Boolean(remote) && Boolean(activeRole);
 
     if (!isConnected) {
@@ -601,7 +601,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         standPos.current.x - lockedRem.x,
         standPos.current.z - lockedRem.z
       );
-      if (pairDist <= 0.62) {
+      if (pairDist <= 0.68) {
         const sharedYaw = lerpAngle(avatarYawRef.current, lockedRem.yaw, 0.5);
         const sFwdX = -Math.sin(sharedYaw);
         const sFwdZ = -Math.cos(sharedYaw);
@@ -611,13 +611,13 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         const midZ = (standPos.current.z + lockedRem.z) * 0.5;
         const coupleWalking = isMoving || lockedRem.isMoving;
         const sway = coupleWalking
-          ? Math.sin(state.clock.elapsedTime * 6.8) * 0.042
-          : Math.sin(state.clock.elapsedTime * 1.4) * 0.006;
+          ? Math.sin(state.clock.elapsedTime * 6.8) * 0.028
+          : Math.sin(state.clock.elapsedTime * 1.4) * 0.004;
 
         livePoseRegistry.handMeetPoint.set(
-          midX + sRightX * 0.015 + sFwdX * (0.09 + sway),
-          0.905 + Math.abs(sway) * 0.15,
-          midZ + sRightZ * 0.015 + sFwdZ * (0.09 + sway)
+          midX - sRightX * 0.026 + sFwdX * (0.022 + sway),
+          0.856 + Math.abs(sway) * 0.08,
+          midZ - sRightZ * 0.026 + sFwdZ * (0.022 + sway)
         );
         livePoseRegistry.handMeetYaw = sharedYaw;
         livePoseRegistry.handMeetActive = true;
