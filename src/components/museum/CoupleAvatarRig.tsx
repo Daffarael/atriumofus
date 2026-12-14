@@ -180,66 +180,66 @@ interface SeatPose {
 // h = pinggul, s/s1/s2 = tulang belakang, n = leher, h(z/y/x) = kepala (z miring, y menoleh, x mendongak/menunduk)
 const SEAT_REST: SeatPose = {
   nh: -0.127,
-  ns: -0.163,
-  ns1: -0.127,
-  ns2: -0.098,
-  nn: -0.06,
+  ns: -0.123,
+  ns1: -0.093,
+  ns2: -0.078,
+  nn: -0.055,
   nny: 0.1,
-  nhz: -0.033,
-  nhy: 0.12,
-  nhx: -0.043,
-  dh: -0.034,
-  ds: -0.019,
-  ds1: -0.027,
+  nhz: -0.028,
+  nhy: 0.11,
+  nhx: -0.037,
+  dh: 0,
+  ds: -0.002,
+  ds1: -0.013,
   ds2: 0,
   dn: 0,
-  dny: -0.12,
-  dhz: -0.001,
-  dhy: -0.12,
-  dhx: 0.03,
+  dny: -0.1,
+  dhz: 0.001,
+  dhy: -0.1,
+  dhx: 0.02,
 };
 
 // Dapa menunduk mencium kening Najemy (Najemy sedikit mendongak)
 const SEAT_DAPA_KISS: SeatPose = {
   nh: -0.127,
-  ns: -0.163,
-  ns1: -0.127,
-  ns2: -0.098,
-  nn: -0.06,
-  nny: 0,
-  nhz: -0.336,
-  nhy: 0.055,
-  nhx: -0.365,
-  dh: 0.054,
-  ds: -0.012,
-  ds1: -0.15,
-  ds2: -0.1,
-  dn: 0.234,
+  ns: -0.123,
+  ns1: -0.093,
+  ns2: -0.078,
+  nn: -0.055,
+  nny: 0.056,
+  nhz: -0.35,
+  nhy: 0.056,
+  nhx: -0.348,
+  dh: 0.12,
+  ds: -0.053,
+  ds1: -0.12,
+  ds2: -0.08,
+  dn: 0.25,
   dny: -0.4,
   dhz: -0.2,
   dhy: -0.45,
-  dhx: 0.259,
+  dhx: 0.246,
 };
 
 // Najemy menegakkan badan dan mencium pipi Dapa (Dapa ikut condong menyambut)
 const SEAT_NAJEMY_KISS: SeatPose = {
   nh: -0.2,
-  ns: -0.241,
-  ns1: 0.1,
+  ns: -0.193,
+  ns1: 0.074,
   ns2: 0.2,
   nn: 0.3,
   nny: 0.5,
-  nhz: -0.172,
+  nhz: -0.046,
   nhy: 0.55,
   nhx: -0.35,
   dh: 0.12,
-  ds: -0.019,
+  ds: -0.002,
   ds1: 0.2,
   ds2: 0,
-  dn: 0.097,
+  dn: 0.202,
   dny: -0.08,
   dhz: -0.25,
-  dhy: 0.016,
+  dhy: 0.067,
   dhx: 0,
 };
 
@@ -523,7 +523,7 @@ export function CoupleAvatarRig({
       isSittingTogether ? 1 : 0,
       1 - Math.exp(-9 * dt)
     );
-    const sitYDrop = THREE.MathUtils.lerp(0, isDapa ? -0.364 : -0.376, sitBlendRef.current);
+    const sitYDrop = THREE.MathUtils.lerp(0, isDapa ? -0.342 : -0.382, sitBlendRef.current);
 
     const targetModelYaw = pose.yaw + Math.PI;
     if (!initializedPosRef.current) {
@@ -651,9 +651,9 @@ export function CoupleAvatarRig({
       const mb = massageBlendRef.current;
       massageClockRef.current += dt * (0.4 + 0.6 * mb);
 
-      // Kaki simetris natural: Najemy rapatkan lutut anggun condong ke Dapa, Dapa duduk santai rileks
-      const thighFlex = isDapa ? 1.56 : 1.55;
-      const kneeFlex = isDapa ? -1.52 : -1.51;
+      // Kaki simetris natural: Dapa duduk tegap di atas bantalan (paha turun wajar), Najemy lutut rapat anggun
+      const thighFlex = isDapa ? 1.46 : 1.56;
+      const kneeFlex = isDapa ? -1.44 : -1.52;
       const legSplay = isDapa ? 0.06 : -0.028;
       const hipTilt = sp('h');
       if (bones.hips) bones.hips.rotateZ(hipTilt);
@@ -761,9 +761,9 @@ export function CoupleAvatarRig({
 
         vFingY
           .copy(vFwd)
-          .multiplyScalar(0.93)
+          .multiplyScalar(0.92)
           .addScaledVector(vRight, -outerSign * 0.24)
-          .addScaledVector(vUp, -0.05)
+          .addScaledVector(vUp, isDapa ? -0.1 : -0.05)
           .normalize();
         vPalmZ.copy(vUp).multiplyScalar(-1).addScaledVector(vFingY, vUp.dot(vFingY)).normalize();
         orientBoneBasisWorld(
@@ -796,20 +796,20 @@ export function CoupleAvatarRig({
         const iLen2 = Math.max(0.18, vB.distanceTo(vC));
 
         if (isDapa && isSittingTogether && partnerPose) {
-          // Rangkulan di bahu luar Najemy (mengikuti bahunya yang bersandar) <-> memijit tangan Najemy
+          // Rangkulan santai turun dari bahu Dapa melingkari belakang ke lengan atas luar Najemy <-> memijit tangan Najemy
           const refsFresh = Date.now() - livePoseRegistry.najemySeatRefsAt < 300;
           if (refsFresh) {
             vEmbrace
               .copy(livePoseRegistry.najemyRightShoulder)
-              .addScaledVector(vRight, 0.07)
-              .addScaledVector(vUp, 0.02)
-              .addScaledVector(vFwd, -0.03);
+              .addScaledVector(vRight, 0.056)
+              .addScaledVector(vUp, -0.068)
+              .addScaledVector(vFwd, -0.008);
             vMassage.copy(livePoseRegistry.najemyHand);
           } else {
             vEmbrace
-              .set(partnerPose.x, 0.945, partnerPose.z)
-              .addScaledVector(vRight, 0.095)
-              .addScaledVector(vFwd, -0.025);
+              .set(partnerPose.x, 0.875, partnerPose.z)
+              .addScaledVector(vRight, 0.088)
+              .addScaledVector(vFwd, -0.015);
             vMassage
               .set(partnerPose.x, 0.7, partnerPose.z)
               .addScaledVector(vRight, -0.09)
@@ -825,9 +825,9 @@ export function CoupleAvatarRig({
 
           vPole
             .copy(vFwd)
-            .multiplyScalar(-0.92)
-            .addScaledVector(vUp, 0.22)
-            .addScaledVector(vRight, -0.28);
+            .multiplyScalar(-0.91)
+            .addScaledVector(vUp, -0.3)
+            .addScaledVector(vRight, -0.22);
           vPole2
             .copy(vRight)
             .multiplyScalar(-0.55)
@@ -865,17 +865,18 @@ export function CoupleAvatarRig({
           );
           bones.foreArm.updateMatrixWorld(true);
 
-          // Orientasi tangan: menggantung lembut di bahu Najemy <-> telapak menghadap ke bawah di atas tangan Najemy
+          // Orientasi tangan: menggantung lembut di lengan atas kanan Najemy <-> telapak menghadap ke bawah di atas tangan Najemy
           vFingY
             .copy(vFwd)
-            .multiplyScalar(0.55)
-            .addScaledVector(vRight, 0.42)
-            .addScaledVector(vUp, -0.72)
+            .multiplyScalar(0.48)
+            .addScaledVector(vRight, 0.36)
+            .addScaledVector(vUp, -0.8)
             .normalize();
           vPalmZ
             .copy(vRight)
-            .multiplyScalar(-0.85)
-            .addScaledVector(vFwd, -0.35);
+            .multiplyScalar(-0.88)
+            .addScaledVector(vFwd, -0.32)
+            .addScaledVector(vUp, -0.35);
           vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
 
           vFing2
