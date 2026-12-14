@@ -237,8 +237,8 @@ export function CoupleBench({ bench }: { bench: PlacedBench }) {
       {[-0.63, 0.63].map((lx) =>
         [-0.21, 0.21].map((lz) => (
           <group key={`leg-${lx}-${lz}`} position={[lx, 0, lz]}>
-            <mesh position={[0, 0.175, 0]} castShadow receiveShadow>
-              <boxGeometry args={[0.065, 0.29, 0.065]} />
+            <mesh position={[0, 0.17, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.065, 0.28, 0.065]} />
               <meshStandardMaterial {...woodTex} color="#543b29" roughness={0.48} />
             </mesh>
             <mesh position={[0, 0.0175, 0]}>
@@ -250,18 +250,18 @@ export function CoupleBench({ bench }: { bench: PlacedBench }) {
       )}
 
       {/* Rangka Kayu Dudukan Bawah */}
-      <mesh position={[0, 0.328, 0]} castShadow receiveShadow>
+      <mesh position={[0, 0.318, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.5, 0.055, 0.56]} />
         <meshStandardMaterial {...woodTex} color="#5c412e" roughness={0.48} />
       </mesh>
       {/* List Kuningan Tipis di Rangka */}
-      <mesh position={[0, 0.3, 0]}>
+      <mesh position={[0, 0.29, 0]}>
         <boxGeometry args={[1.505, 0.012, 0.565]} />
         <meshStandardMaterial color="#b89254" roughness={0.32} metalness={0.85} />
       </mesh>
 
-      {/* Bantalan Dudukan Berdua Linen Krem Empuk (Permukaan Atas y = 0.435m) */}
-      <mesh position={[0, 0.39, 0]} castShadow receiveShadow>
+      {/* Bantalan Dudukan Berdua Linen Krem Empuk (Permukaan Atas y = 0.425m) */}
+      <mesh position={[0, 0.38, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.52, 0.09, 0.58]} />
         <meshStandardMaterial
           color={cushionColor}
@@ -272,14 +272,14 @@ export function CoupleBench({ bench }: { bench: PlacedBench }) {
         />
       </mesh>
       {/* Garis Jahitan Tengah Bantalan Dua Dudukan */}
-      <mesh position={[0, 0.436, 0]}>
+      <mesh position={[0, 0.426, 0]}>
         <boxGeometry args={[0.008, 0.004, 0.54]} />
         <meshStandardMaterial color="#cbb99e" roughness={0.9} />
       </mesh>
 
       {/* Sandaran Punggung Hangat (Foyer & Sanctuary Loveseat) */}
       {bench.hasBackrest && (
-        <group position={[0, 0.39, 0.25]} rotation={[0.14, 0, 0]}>
+        <group position={[0, 0.38, 0.25]} rotation={[0.14, 0, 0]}>
           {[-0.54, 0.54].map((bx) => (
             <mesh key={`post-${bx}`} position={[bx, 0.17, 0.02]} castShadow>
               <boxGeometry args={[0.055, 0.36, 0.045]} />

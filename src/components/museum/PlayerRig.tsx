@@ -452,7 +452,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         Boolean(remote) &&
         (remote?.sittingBenchId === activeBench.id || handHoldState === 'connected');
       const mySideSign = activeRole === 'dapa' ? -1 : 1;
-      const seatLat = partnerSeatedHere ? 0.175 * mySideSign : 0;
+      const seatLat = partnerSeatedHere ? 0.185 * mySideSign : 0;
 
       standPos.current.set(
         activeBench.position[0] + sRightX * seatLat + sFwdX * 0.03,
@@ -786,9 +786,9 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           ? (standPos.current.z + partnerCamPos.z) * 0.5
           : standPos.current.z + rightZ * 0.16;
 
-      pivotVec.set(focusCenterX, activeBench ? 0.88 : isConnected ? 1.02 : 1.08, focusCenterZ);
+      pivotVec.set(focusCenterX, activeBench ? 0.84 : isConnected ? 1.02 : 1.08, focusCenterZ);
 
-      const camDist = activeBench ? 2.25 : isConnected ? 2.75 : 2.3;
+      const camDist = activeBench ? 2.45 : isConnected ? 2.75 : 2.3;
       desiredCamVec.set(
         pivotVec.x - camFwdX * camDist,
         THREE.MathUtils.clamp(pivotVec.y - camFwdY * camDist + 0.34, 0.25, 4.35),

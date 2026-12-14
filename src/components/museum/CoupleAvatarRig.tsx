@@ -265,6 +265,9 @@ export function CoupleAvatarRig({
     const rightUpLeg = cloned.getObjectByName('RightUpLeg') || null;
     const leftLeg = cloned.getObjectByName('LeftLeg') || null;
     const rightLeg = cloned.getObjectByName('RightLeg') || null;
+    const leftFoot = cloned.getObjectByName('LeftFoot') || null;
+    const rightFoot = cloned.getObjectByName('RightFoot') || null;
+    const hips = cloned.getObjectByName('Hips') || null;
     const spine = cloned.getObjectByName('Spine') || null;
     const spine1 = cloned.getObjectByName('Spine1') || null;
     const spine2 = cloned.getObjectByName('Spine2') || null;
@@ -291,10 +294,13 @@ export function CoupleAvatarRig({
 
     const allResetBones = [
       ...allFingerBones,
+      hips,
       leftUpLeg,
       rightUpLeg,
       leftLeg,
       rightLeg,
+      leftFoot,
+      rightFoot,
       spine,
       spine1,
       spine2,
@@ -321,10 +327,13 @@ export function CoupleAvatarRig({
         outerArm,
         outerForeArm,
         outerHand,
+        hips,
         leftUpLeg,
         rightUpLeg,
         leftLeg,
         rightLeg,
+        leftFoot,
+        rightFoot,
         spine,
         spine1,
         spine2,
@@ -414,7 +423,7 @@ export function CoupleAvatarRig({
       isSittingTogether ? 1 : 0,
       1 - Math.exp(-9 * dt)
     );
-    const sitYDrop = THREE.MathUtils.lerp(0, isDapa ? -0.358 : -0.372, sitBlendRef.current);
+    const sitYDrop = THREE.MathUtils.lerp(0, isDapa ? -0.364 : -0.376, sitBlendRef.current);
 
     const targetModelYaw = pose.yaw + Math.PI;
     if (!initializedPosRef.current) {
@@ -476,43 +485,89 @@ export function CoupleAvatarRig({
 
     animSetup.mixer.update(dt);
 
-    // Pose Duduk Berdua & Bersandar Hangat di Bangku
+    // Pose Duduk Berdua & Bersandar Hangat (Lengan Dapa merangkul bahu Najemy, tatapan & kaki natural)
     const s = sitBlendRef.current;
     if (s > 0.005) {
       claspBlendRef.current = 0;
       const l = leanBlendRef.current;
 
-      // Tekuk paha rata ke depan & lutut ke bawah sehingga duduk pas di atas bantalan 0.435m dan sepatu menapak lantai
-      const thighFlex = isDapa ? 1.58 : 1.54;
-      const kneeFlex = isDapa ? -1.53 : -1.5;
+      // Reset ke bind pose simetris terlebih dahulu agar animasi idle berdiri (pinggul miring sebelah)
+      // tidak membuat salah satu lutut naik atau paha terbuka janggal saat duduk
+      const symBones = [
+        bones.leftUpLeg,
+        bones.rightUpLeg,
+        bones.leftLeg,
+        bones.rightLeg,
+        bones.leftFoot,
+        bones.rightFoot,
+        bones.spine,
+        bones.spine1,
+        bones.spine2,
+        bones.neck,
+        bones.head,
+      ];
+      for (const sb of symBones) {
+        if (sb && sb.userData.restQuat) {
+          sb.quaternion.slerp(sb.userData.restQuat as THREE.Quaternion, s * 0.96);
+        }
+      }
+
+      // Kaki simetris natural: Najemy rapatkan lutut anggun condong ke Dapa, Dapa duduk santai rileks
+      const thighFlex = isDapa ? 1.56 : 1.55;
+      const kneeFlex = isDapa ? -1.52 : -1.51;
+      const legSplay = isDapa ? 0.06 : -0.028;
       if (bones.leftUpLeg) {
         bones.leftUpLeg.rotateX(thighFlex * s);
-        bones.leftUpLeg.rotateZ((isDapa ? -0.05 : 0.01) * s);
+        bones.leftUpLeg.rotateZ(legSplay * s);
       }
       if (bones.rightUpLeg) {
         bones.rightUpLeg.rotateX(thighFlex * s);
-        bones.rightUpLeg.rotateZ((isDapa ? 0.05 : -0.01) * s);
+        bones.rightUpLeg.rotateZ(-legSplay * s);
       }
-      if (bones.leftLeg) bones.leftLeg.rotateX(kneeFlex * s);
-      if (bones.rightLeg) bones.rightLeg.rotateX(kneeFlex * s);
+      if (bones.leftLeg) {
+        bones.leftLeg.rotateX(kneeFlex * s);
+        if (!isDapa) bones.leftLeg.rotateZ(0.03 * s);
+      }
+      if (bones.rightLeg) {
+        bones.rightLeg.rotateX(kneeFlex * s);
+        if (!isDapa) bones.rightLeg.rotateZ(0.03 * s);
+      }
 
-      // Postur punggung rileks, lalu Najemy bersandar lembut ke bahu kanan Dapa
-      if (bones.spine) bones.spine.rotateX(-0.04 * s);
-      if (bones.spine1) bones.spine1.rotateX(-0.03 * s);
+      // Postur punggung rileks sedikit bersandar, lalu saling menoleh & bersandar mesra saat duduk berdua
+      if (bones.spine) bones.spine.rotateX(-0.05 * s);
+      if (bones.spine1) bones.spine1.rotateX(-0.04 * s);
 
       if (l > 0.005) {
         if (!isDapa) {
-          if (bones.spine) bones.spine.rotateZ(-0.115 * l);
-          if (bones.spine1) bones.spine1.rotateZ(-0.11 * l);
-          if (bones.spine2) bones.spine2.rotateZ(-0.09 * l);
-          if (bones.neck) bones.neck.rotateZ(-0.16 * l);
+          // Najemy bersandar lembut ke bahu/dada kanan Dapa sambil menoleh manis sedikit ke Dapa
+          if (bones.spine) {
+            bones.spine.rotateZ(-0.105 * l);
+            bones.spine.rotateY(0.06 * l);
+          }
+          if (bones.spine1) bones.spine1.rotateZ(-0.105 * l);
+          if (bones.spine2) bones.spine2.rotateZ(-0.08 * l);
+          if (bones.neck) {
+            bones.neck.rotateZ(-0.14 * l);
+            bones.neck.rotateY(0.15 * l);
+          }
           if (bones.head) {
-            bones.head.rotateZ(-0.18 * l);
-            bones.head.rotateX(0.04 * l);
+            bones.head.rotateZ(-0.14 * l);
+            bones.head.rotateY(0.14 * l);
+            bones.head.rotateX(0.03 * l);
           }
         } else {
-          if (bones.neck) bones.neck.rotateZ(0.055 * l);
-          if (bones.head) bones.head.rotateZ(0.075 * l);
+          // Dapa condong santai dan menoleh penuh perhatian ke arah Najemy
+          if (bones.spine) bones.spine.rotateY(-0.07 * l);
+          if (bones.spine1) bones.spine1.rotateZ(0.03 * l);
+          if (bones.neck) {
+            bones.neck.rotateZ(0.06 * l);
+            bones.neck.rotateY(-0.22 * l);
+          }
+          if (bones.head) {
+            bones.head.rotateZ(0.07 * l);
+            bones.head.rotateY(-0.22 * l);
+            bones.head.rotateX(0.05 * l);
+          }
         }
       }
 
@@ -521,9 +576,9 @@ export function CoupleAvatarRig({
       vFwd.set(-Math.sin(renderedYaw), 0, -Math.cos(renderedYaw));
       vRight.set(Math.cos(renderedYaw), 0, -Math.sin(renderedYaw));
       const outerSign = isDapa ? -1 : 1;
-      const lapY = isDapa ? 0.688 : 0.664;
+      const lapY = isDapa ? 0.648 : 0.662;
 
-      // Tangan luar diletakkan di atas permukaan paha depan (tidak menembus paha)
+      // Tangan luar istirahat alami di atas paha depan (bebas tanpa menembus lutut/paha)
       if (bones.outerArm && bones.outerForeArm && bones.outerHand) {
         bones.outerArm.getWorldPosition(vA);
         bones.outerForeArm.getWorldPosition(vB);
@@ -533,12 +588,12 @@ export function CoupleAvatarRig({
 
         vWrist
           .set(currentPosRef.current.x, lapY, currentPosRef.current.z)
-          .addScaledVector(vRight, outerSign * (isDapa ? 0.145 : 0.115))
-          .addScaledVector(vFwd, 0.215);
+          .addScaledVector(vRight, outerSign * (isDapa ? 0.145 : 0.095))
+          .addScaledVector(vFwd, isDapa ? 0.24 : 0.205);
         vPole
           .copy(vRight)
-          .multiplyScalar(outerSign * 0.55)
-          .addScaledVector(vFwd, -0.82)
+          .multiplyScalar(outerSign * 0.65)
+          .addScaledVector(vFwd, -0.76)
           .addScaledVector(vUp, -0.22)
           .normalize();
         solveTwoBoneElbowWorld(vA, vWrist, oLen1, oLen2, vPole, vElbow, vDir, vDes);
@@ -574,9 +629,9 @@ export function CoupleAvatarRig({
 
         vFingY
           .copy(vFwd)
-          .multiplyScalar(0.88)
-          .addScaledVector(vRight, -outerSign * 0.3)
-          .addScaledVector(vUp, -0.22)
+          .multiplyScalar(0.86)
+          .addScaledVector(vRight, -outerSign * 0.34)
+          .addScaledVector(vUp, -0.26)
           .normalize();
         vPalmZ.copy(vUp).multiplyScalar(-1).addScaledVector(vFingY, vUp.dot(vFingY)).normalize();
         orientBoneBasisWorld(
@@ -591,12 +646,14 @@ export function CoupleAvatarRig({
           q1,
           q2
         );
-        for (const b of bones.outerProximalBones) b.rotateX(0.16 * s);
-        for (const b of bones.outerMiddleBones) b.rotateX(0.24 * s);
+        for (const b of bones.outerProximalBones) b.rotateX(0.18 * s);
+        for (const b of bones.outerMiddleBones) b.rotateX(0.26 * s);
         for (const b of bones.outerDistalBones) b.rotateX(0.18 * s);
       }
 
-      // Tangan dalam bertumpu lembut di atas paha / pangkuan bersama saat duduk berdua
+      // Tangan dalam saat duduk berdua:
+      // - Dapa merangkul bahu luar Najemy dari belakang punggung (natural seperti foto pasangan)
+      // - Najemy meletakkan tangan kirinya dengan lembut di dada/lengan Dapa
       if (bones.arm && bones.foreArm && bones.hand) {
         bones.arm.getWorldPosition(vA);
         bones.foreArm.getWorldPosition(vB);
@@ -605,78 +662,211 @@ export function CoupleAvatarRig({
         const iLen2 = Math.max(0.18, vB.distanceTo(vC));
 
         if (isSittingTogether && partnerPose) {
-          const midX = (currentPosRef.current.x + partnerPose.x) * 0.5;
-          const midZ = (currentPosRef.current.z + partnerPose.z) * 0.5;
-          vWrist
-            .set(midX, isDapa ? 0.682 : 0.712, midZ)
-            .addScaledVector(vRight, isDapa ? -0.042 : -0.025)
-            .addScaledVector(vFwd, isDapa ? 0.22 : 0.225);
+          if (isDapa) {
+            // Target di sisi atas-belakang bahu kanan Najemy
+            vWrist
+              .set(partnerPose.x, 0.945, partnerPose.z)
+              .addScaledVector(vRight, 0.095)
+              .addScaledVector(vFwd, -0.025);
+            vPole
+              .copy(vFwd)
+              .multiplyScalar(-0.92)
+              .addScaledVector(vUp, 0.22)
+              .addScaledVector(vRight, -0.28)
+              .normalize();
+            solveTwoBoneElbowWorld(vA, vWrist, iLen1, iLen2, vPole, vElbow, vDir, vDes);
+
+            aimBoneTowardWorldPoint(
+              bones.arm,
+              bones.foreArm,
+              vElbow,
+              0.96 * l,
+              vA,
+              vB,
+              vDir,
+              vDes,
+              q1,
+              q2,
+              q3
+            );
+            bones.arm.updateMatrixWorld(true);
+            aimBoneTowardWorldPoint(
+              bones.foreArm,
+              bones.hand,
+              vWrist,
+              0.97 * l,
+              vA,
+              vB,
+              vDir,
+              vDes,
+              q1,
+              q2,
+              q3
+            );
+            bones.foreArm.updateMatrixWorld(true);
+
+            // Jari Dapa menggantung lembut di bahu kanan Najemy
+            vFingY
+              .copy(vFwd)
+              .multiplyScalar(0.55)
+              .addScaledVector(vRight, 0.42)
+              .addScaledVector(vUp, -0.72)
+              .normalize();
+            vPalmZ
+              .copy(vRight)
+              .multiplyScalar(-0.85)
+              .addScaledVector(vFwd, -0.35);
+            vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
+            orientBoneBasisWorld(
+              bones.hand,
+              vFingY,
+              vPalmZ,
+              0.92 * l,
+              vBasisX,
+              vBasisY,
+              vBasisZ,
+              m4,
+              q1,
+              q2
+            );
+            for (const b of bones.proximalBones) b.rotateX(0.24 * l);
+            for (const b of bones.middleBones) b.rotateX(0.32 * l);
+            for (const b of bones.distalBones) b.rotateX(0.24 * l);
+          } else {
+            // Najemy menyandarkan tangan kirinya manis di dada kanan / kerah Dapa
+            vWrist
+              .set(partnerPose.x, 0.805, partnerPose.z)
+              .addScaledVector(vRight, 0.055)
+              .addScaledVector(vFwd, 0.13);
+            vPole
+              .copy(vFwd)
+              .multiplyScalar(-0.35)
+              .addScaledVector(vRight, -0.35)
+              .addScaledVector(vUp, -0.85)
+              .normalize();
+            solveTwoBoneElbowWorld(vA, vWrist, iLen1, iLen2, vPole, vElbow, vDir, vDes);
+
+            aimBoneTowardWorldPoint(
+              bones.arm,
+              bones.foreArm,
+              vElbow,
+              0.96 * l,
+              vA,
+              vB,
+              vDir,
+              vDes,
+              q1,
+              q2,
+              q3
+            );
+            bones.arm.updateMatrixWorld(true);
+            aimBoneTowardWorldPoint(
+              bones.foreArm,
+              bones.hand,
+              vWrist,
+              0.97 * l,
+              vA,
+              vB,
+              vDir,
+              vDes,
+              q1,
+              q2,
+              q3
+            );
+            bones.foreArm.updateMatrixWorld(true);
+
+            vFingY
+              .copy(vRight)
+              .multiplyScalar(-0.78)
+              .addScaledVector(vUp, 0.56)
+              .addScaledVector(vFwd, -0.25)
+              .normalize();
+            vPalmZ
+              .copy(vFwd)
+              .multiplyScalar(-0.92)
+              .addScaledVector(vRight, -0.35);
+            vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
+            orientBoneBasisWorld(
+              bones.hand,
+              vFingY,
+              vPalmZ,
+              0.92 * l,
+              vBasisX,
+              vBasisY,
+              vBasisZ,
+              m4,
+              q1,
+              q2
+            );
+            for (const b of bones.proximalBones) b.rotateX(0.18 * l);
+            for (const b of bones.middleBones) b.rotateX(0.24 * l);
+            for (const b of bones.distalBones) b.rotateX(0.16 * l);
+          }
         } else {
           vWrist
             .set(currentPosRef.current.x, lapY, currentPosRef.current.z)
-            .addScaledVector(vRight, -outerSign * (isDapa ? 0.135 : 0.105))
-            .addScaledVector(vFwd, 0.215);
+            .addScaledVector(vRight, -outerSign * (isDapa ? 0.135 : 0.088))
+            .addScaledVector(vFwd, isDapa ? 0.24 : 0.205);
+          vPole
+            .copy(vRight)
+            .multiplyScalar(-outerSign * 0.28)
+            .addScaledVector(vFwd, -0.86)
+            .addScaledVector(vUp, -0.24)
+            .normalize();
+          solveTwoBoneElbowWorld(vA, vWrist, iLen1, iLen2, vPole, vElbow, vDir, vDes);
+
+          aimBoneTowardWorldPoint(
+            bones.arm,
+            bones.foreArm,
+            vElbow,
+            0.95 * s,
+            vA,
+            vB,
+            vDir,
+            vDes,
+            q1,
+            q2,
+            q3
+          );
+          bones.arm.updateMatrixWorld(true);
+          aimBoneTowardWorldPoint(
+            bones.foreArm,
+            bones.hand,
+            vWrist,
+            0.96 * s,
+            vA,
+            vB,
+            vDir,
+            vDes,
+            q1,
+            q2,
+            q3
+          );
+          bones.foreArm.updateMatrixWorld(true);
+
+          vFingY
+            .copy(vFwd)
+            .multiplyScalar(0.84)
+            .addScaledVector(vRight, outerSign * 0.38)
+            .addScaledVector(vUp, -0.24)
+            .normalize();
+          vPalmZ.copy(vUp).multiplyScalar(-1).addScaledVector(vFingY, vUp.dot(vFingY)).normalize();
+          orientBoneBasisWorld(
+            bones.hand,
+            vFingY,
+            vPalmZ,
+            0.9 * s,
+            vBasisX,
+            vBasisY,
+            vBasisZ,
+            m4,
+            q1,
+            q2
+          );
+          for (const b of bones.proximalBones) b.rotateX(0.18 * s);
+          for (const b of bones.middleBones) b.rotateX(0.26 * s);
+          for (const b of bones.distalBones) b.rotateX(0.18 * s);
         }
-
-        vPole
-          .copy(vRight)
-          .multiplyScalar(-outerSign * 0.28)
-          .addScaledVector(vFwd, -0.86)
-          .addScaledVector(vUp, -0.24)
-          .normalize();
-        solveTwoBoneElbowWorld(vA, vWrist, iLen1, iLen2, vPole, vElbow, vDir, vDes);
-
-        aimBoneTowardWorldPoint(
-          bones.arm,
-          bones.foreArm,
-          vElbow,
-          0.95 * s,
-          vA,
-          vB,
-          vDir,
-          vDes,
-          q1,
-          q2,
-          q3
-        );
-        bones.arm.updateMatrixWorld(true);
-        aimBoneTowardWorldPoint(
-          bones.foreArm,
-          bones.hand,
-          vWrist,
-          0.96 * s,
-          vA,
-          vB,
-          vDir,
-          vDes,
-          q1,
-          q2,
-          q3
-        );
-        bones.foreArm.updateMatrixWorld(true);
-
-        vFingY
-          .copy(vFwd)
-          .multiplyScalar(0.84)
-          .addScaledVector(vRight, outerSign * 0.38)
-          .addScaledVector(vUp, -0.22)
-          .normalize();
-        vPalmZ.copy(vUp).multiplyScalar(-1).addScaledVector(vFingY, vUp.dot(vFingY)).normalize();
-        orientBoneBasisWorld(
-          bones.hand,
-          vFingY,
-          vPalmZ,
-          0.9 * s,
-          vBasisX,
-          vBasisY,
-          vBasisZ,
-          m4,
-          q1,
-          q2
-        );
-        for (const b of bones.proximalBones) b.rotateX(0.18 * s);
-        for (const b of bones.middleBones) b.rotateX(0.26 * s);
-        for (const b of bones.distalBones) b.rotateX(0.18 * s);
       }
       return;
     }
