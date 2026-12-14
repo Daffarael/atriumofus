@@ -386,14 +386,19 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
       while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
 
+      // Najemy selalu merapat ke Dapa. Dapa ikut merapat bila jarak melebihi jangkauan tangan
+      // atau data pasangan sudah basi (tab pasangan tidak aktif), supaya genggaman tidak pernah lepas.
+      const remoteStale = Date.now() - remote.updatedAt > 1200;
+      const dapaShouldClose =
+        activeRole === 'dapa' && (gapToDest > 0.55 || (remoteStale && gapToDest > 0.04));
       const shouldFollowPartner =
         (remote.isLeading && remoteFresh) ||
         (!remote.isLeading &&
-          activeRole === 'najemy' &&
-          (gapToDest > 0.04 || Math.abs(yawDiff) > 0.04));
+          ((activeRole === 'najemy' && (gapToDest > 0.04 || Math.abs(yawDiff) > 0.04)) ||
+            dapaShouldClose));
 
       if (shouldFollowPartner) {
-        const followAlpha = 1 - Math.exp(-14 * dt);
+        const followAlpha = 1 - Math.exp(-(activeRole === 'dapa' && !remote.isLeading ? 9 : 14) * dt);
         const lerpX = THREE.MathUtils.lerp(standPos.current.x, destX, followAlpha);
         const lerpZ = THREE.MathUtils.lerp(standPos.current.z, destZ, followAlpha);
 
