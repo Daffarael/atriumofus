@@ -50,6 +50,8 @@ interface MuseumStoreState {
   partnerDistance: number | null;
   viewMode: CameraViewMode;
   handHoldState: HandHoldState;
+  handHoldStyle: 'hand' | 'arm';
+  handConnectedAt: number;
   handLeadTimestamp: number;
   watchTogetherBy: string | null;
   releaseCloudNotice: { text: string; speakerRole: CoupleRole; nonce: number } | null;
@@ -182,6 +184,7 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
         livePoseRegistry.remote = null;
         livePoseRegistry.lockedRemote = null;
         livePoseRegistry.renderedRemote = null;
+        livePoseRegistry.handHoldStyle = 'hand';
         livePoseRegistry.handLocked = false;
         livePoseRegistry.handMeetActive = false;
       }
@@ -196,6 +199,8 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
           ? {}
           : {
               handHoldState: 'none' as HandHoldState,
+              handHoldStyle: 'hand' as const,
+              handConnectedAt: 0,
               partnerDistance: null,
               watchTogetherBy: null,
             }),
@@ -328,18 +333,32 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
       if (type === 'hand_request' || type === 'hand_accept') {
         const leader = (payload.leaderRole as CoupleRole) || fromRole;
+        const nextStyle: 'hand' | 'arm' = payload.style === 'arm' ? 'arm' : 'hand';
         livePoseRegistry.handLeaderRole = leader;
-        set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
+        livePoseRegistry.handHoldStyle = nextStyle;
+        set({
+          handHoldState: 'connected',
+          handHoldStyle: nextStyle,
+          viewMode: 'third',
+          releaseCloudNotice: null,
+        });
       } else if (type === 'hand_release') {
         livePoseRegistry.handMeetActive = false;
         livePoseRegistry.handLocked = false;
         livePoseRegistry.lockedRemote = null;
+        livePoseRegistry.handHoldStyle = 'hand';
         const releaser = payload.releasedBy as CoupleRole | undefined;
         const cloud =
           state.handHoldState === 'connected' && (releaser === 'dapa' || releaser === 'najemy')
             ? buildReleaseCloudNotice(releaser)
             : state.releaseCloudNotice;
-        set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
+        set({
+          handHoldState: 'none',
+          handHoldStyle: 'hand',
+          handConnectedAt: 0,
+          watchTogetherBy: null,
+          releaseCloudNotice: cloud,
+        });
       } else if (type === 'focus_memory') {
         if (state.handHoldState === 'connected' && typeof payload.idx === 'number') {
           set({
@@ -383,6 +402,8 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   partnerDistance: null,
   viewMode: 'first',
   handHoldState: 'none',
+  handHoldStyle: 'hand',
+  handConnectedAt: 0,
   handLeadTimestamp: 0,
   watchTogetherBy: null,
   releaseCloudNotice: null,
@@ -555,6 +576,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     livePoseRegistry.remote = null;
     livePoseRegistry.lockedRemote = null;
     livePoseRegistry.renderedRemote = null;
+    livePoseRegistry.handHoldStyle = 'hand';
     livePoseRegistry.handLocked = false;
     livePoseRegistry.handMeetActive = false;
     set({
@@ -562,6 +584,8 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       passcodeUnlocked: false,
       activeRole: null,
       handHoldState: 'none',
+      handHoldStyle: 'hand',
+      handConnectedAt: 0,
       partnerOnline: false,
       partnerPoseReady: false,
       partnerDistance: null,
@@ -578,21 +602,56 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     set((s) => ({ viewMode: s.viewMode === 'first' ? 'third' : 'first' })),
 
   requestOrAcceptHandHold: () => {
-    const { partnerOnline, handHoldState, activeRole } = get();
+    const { partnerOnline, handHoldState, handHoldStyle, handConnectedAt, activeRole } = get();
     if (!partnerOnline || !activeRole) return;
-    if (handHoldState === 'connected') {
-      livePoseRegistry.handMeetActive = false;
-      livePoseRegistry.handLocked = false;
-      livePoseRegistry.lockedRemote = null;
-      const cloud = buildReleaseCloudNotice(activeRole);
-      set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
-      realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
-    } else {
+    const now = Date.now();
+
+    if (handHoldState !== 'connected') {
+      // Klik H pertama saat belum gandengan -> mulai gandengan tangan biasa ('hand')
       livePoseRegistry.handLeaderRole = activeRole;
-      livePoseRegistry.localLeadClaimedAt = Date.now();
-      set({ handHoldState: 'connected', viewMode: 'third', releaseCloudNotice: null });
-      realtimeMgr?.sendEvent('hand_accept', { leaderRole: activeRole });
+      livePoseRegistry.handHoldStyle = 'hand';
+      livePoseRegistry.localLeadClaimedAt = now;
+      set({
+        handHoldState: 'connected',
+        handHoldStyle: 'hand',
+        handConnectedAt: now,
+        viewMode: 'third',
+        releaseCloudNotice: null,
+      });
+      realtimeMgr?.sendEvent('hand_accept', { leaderRole: activeRole, style: 'hand' });
+      return;
     }
+
+    // Jika klik H kedua kali secara cepat (< 420 ms) tepat setelah mulai gandengan -> upgrade ke gandeng lengan ('arm')!
+    if (handHoldStyle === 'hand' && handConnectedAt > 0 && now - handConnectedAt < 420) {
+      livePoseRegistry.handHoldStyle = 'arm';
+      set({
+        handHoldStyle: 'arm',
+        handConnectedAt: 0,
+        viewMode: 'third',
+        releaseCloudNotice: null,
+      });
+      realtimeMgr?.sendEvent('hand_accept', {
+        leaderRole: livePoseRegistry.handLeaderRole,
+        style: 'arm',
+      });
+      return;
+    }
+
+    // Klik H saat sudah bergandengan -> lepas genggaman + tampilkan awan pesan
+    livePoseRegistry.handMeetActive = false;
+    livePoseRegistry.handLocked = false;
+    livePoseRegistry.lockedRemote = null;
+    livePoseRegistry.handHoldStyle = 'hand';
+    const cloud = buildReleaseCloudNotice(activeRole);
+    set({
+      handHoldState: 'none',
+      handHoldStyle: 'hand',
+      handConnectedAt: 0,
+      watchTogetherBy: null,
+      releaseCloudNotice: cloud,
+    });
+    realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
   },
 
   declineOrReleaseHandHold: () => {
@@ -600,12 +659,19 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     livePoseRegistry.handMeetActive = false;
     livePoseRegistry.handLocked = false;
     livePoseRegistry.lockedRemote = null;
+    livePoseRegistry.handHoldStyle = 'hand';
     if (handHoldState === 'connected' && activeRole) {
       const cloud = buildReleaseCloudNotice(activeRole);
-      set({ handHoldState: 'none', watchTogetherBy: null, releaseCloudNotice: cloud });
+      set({
+        handHoldState: 'none',
+        handHoldStyle: 'hand',
+        handConnectedAt: 0,
+        watchTogetherBy: null,
+        releaseCloudNotice: cloud,
+      });
       realtimeMgr?.sendEvent('hand_release', { releasedBy: activeRole });
     } else {
-      set({ handHoldState: 'none', watchTogetherBy: null });
+      set({ handHoldState: 'none', handHoldStyle: 'hand', handConnectedAt: 0, watchTogetherBy: null });
       realtimeMgr?.sendEvent('hand_release', {});
     }
   },

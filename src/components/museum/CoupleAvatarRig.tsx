@@ -419,6 +419,143 @@ export function CoupleAvatarRig({
       const len1 = Math.max(0.18, vA.distanceTo(vB));
       const len2 = Math.max(0.18, vB.distanceTo(vC));
 
+      if (livePoseRegistry.handHoldStyle === 'arm') {
+        // MODE 2x H: Najemy mengait & menggenggam lengan kanan Dapa (arm-in-arm) tepat di manset siku
+        if (isDapa) {
+          // Dapa menawarkan lengan kanan tenang & rileks sedikit terbuka dari rusuk agar lengan Najemy masuk rapi
+          vElbow
+            .copy(vA)
+            .addScaledVector(vRight, 0.08)
+            .addScaledVector(vUp, -0.238)
+            .addScaledVector(vFwd, -0.012);
+          vWrist
+            .copy(vElbow)
+            .addScaledVector(vRight, -0.015)
+            .addScaledVector(vUp, -0.216)
+            .addScaledVector(vFwd, 0.035);
+
+          aimBoneTowardWorldPoint(
+            bones.arm,
+            bones.foreArm,
+            vElbow,
+            0.96 * blend,
+            vA,
+            vB,
+            vDir,
+            vDes,
+            q1,
+            q2,
+            q3
+          );
+          bones.arm.updateMatrixWorld(true);
+
+          aimBoneTowardWorldPoint(
+            bones.foreArm,
+            bones.hand,
+            vWrist,
+            0.96 * blend,
+            vA,
+            vB,
+            vDir,
+            vDes,
+            q1,
+            q2,
+            q3
+          );
+          bones.foreArm.updateMatrixWorld(true);
+        } else {
+          // Najemy menyelipkan lengan kiri dari belakang siku Dapa lalu memeluk manset depan lengan Dapa
+          const cuff = livePoseRegistry.dapaArmCuffPoint;
+          vWrist
+            .copy(cuff)
+            .addScaledVector(vRight, -0.048)
+            .addScaledVector(vUp, -0.01)
+            .addScaledVector(vFwd, 0.068);
+
+          vPole
+            .copy(vRight)
+            .multiplyScalar(-0.4)
+            .addScaledVector(vUp, -0.8)
+            .addScaledVector(vFwd, -0.8)
+            .normalize();
+
+          solveTwoBoneElbowWorld(vA, vWrist, len1, len2, vPole, vElbow, vDir, vDes);
+
+          aimBoneTowardWorldPoint(
+            bones.arm,
+            bones.foreArm,
+            vElbow,
+            0.98 * blend,
+            vA,
+            vB,
+            vDir,
+            vDes,
+            q1,
+            q2,
+            q3
+          );
+          bones.arm.updateMatrixWorld(true);
+
+          aimBoneTowardWorldPoint(
+            bones.foreArm,
+            bones.hand,
+            vWrist,
+            0.99 * blend,
+            vA,
+            vB,
+            vDir,
+            vDes,
+            q1,
+            q2,
+            q3
+          );
+          bones.foreArm.updateMatrixWorld(true);
+
+          // Punggung tangan Najemy menghadap depan, telapak menempel pas di permukaan depan manset lengan Dapa,
+          // keempat jari melingkar ke sisi kanan lengan, dan ibu jari menunjuk ke atas sepanjang lengan baju Dapa
+          vFingY
+            .copy(vRight)
+            .multiplyScalar(0.97)
+            .addScaledVector(vUp, 0.08)
+            .addScaledVector(vFwd, 0.22)
+            .normalize();
+          vPalmZ
+            .copy(vRight)
+            .multiplyScalar(-0.22)
+            .addScaledVector(vUp, -0.05)
+            .addScaledVector(vFwd, -0.97);
+          vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
+
+          orientBoneBasisWorld(
+            bones.hand,
+            vFingY,
+            vPalmZ,
+            0.97 * blend,
+            vBasisX,
+            vBasisY,
+            vBasisZ,
+            m4,
+            q1,
+            q2
+          );
+
+          if (bones.index1) bones.index1.rotateZ(-0.035 * blend);
+          if (bones.pinky1) bones.pinky1.rotateZ(0.035 * blend);
+
+          for (const b of bones.proximalBones) b.rotateX(0.35 * blend);
+          for (const b of bones.middleBones) b.rotateX(0.45 * blend);
+          for (const b of bones.distalBones) b.rotateX(0.33 * blend);
+
+          if (bones.thumb1) {
+            bones.thumb1.rotateZ(0.1 * blend);
+            bones.thumb1.rotateX(-0.22 * blend);
+          }
+          if (bones.thumb2) bones.thumb2.rotateX(0.05 * blend);
+          if (bones.thumb3) bones.thumb3.rotateX(0.05 * blend);
+        }
+        return;
+      }
+
       // Garis lengan lurus natural dari bahu langsung ke titik genggaman (tanpa siku/pergelangan membengkok)
       vPalm.copy(handTarget).addScaledVector(vUp, isDapa ? 0 : -0.008);
       vFingY.subVectors(vPalm, vA).normalize();

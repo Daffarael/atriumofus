@@ -92,6 +92,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   const smoothRemoteInitRef = useRef(false);
   const wasConnectedRef = useRef(false);
   const pairPullRef = useRef(0);
+  const armStyleBlendRef = useRef(0);
   const connectStartLocalRef = useRef({ x: 0, z: 0, yaw: 0 });
 
   const euler = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
@@ -378,12 +379,12 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     let walkingSpeed = 0;
     let isLeading = false;
 
-    const PAIR_SPACING = 0.54;
     const isConnected = handHoldState === 'connected' && Boolean(remote) && Boolean(activeRole);
 
     if (!isConnected) {
       wasConnectedRef.current = false;
       pairPullRef.current = 0;
+      armStyleBlendRef.current = 0;
       livePoseRegistry.lockedRemote = null;
       livePoseRegistry.handLocked = false;
       livePoseRegistry.handMeetActive = false;
@@ -437,6 +438,15 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       pairPullRef.current = Math.min(1, pairPullRef.current + dt * 5.2);
       const pullEase = pairPullRef.current * pairPullRef.current * (3 - 2 * pairPullRef.current);
 
+      const targetArmBlend = livePoseRegistry.handHoldStyle === 'arm' ? 1 : 0;
+      armStyleBlendRef.current = THREE.MathUtils.lerp(
+        armStyleBlendRef.current,
+        targetArmBlend,
+        1 - Math.exp(-14 * dt)
+      );
+      const pairSpacing = THREE.MathUtils.lerp(0.54, 0.38, armStyleBlendRef.current);
+      const najemyBackOffset = THREE.MathUtils.lerp(0, 0.085, armStyleBlendRef.current);
+
       const dapaSimultaneousLead =
         activeRole === 'najemy' &&
         remote.isMoving &&
@@ -449,8 +459,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       }
 
       const amLeader = livePoseRegistry.handLeaderRole === activeRole;
-      const mySideSign = activeRole === 'dapa' ? -1 : 1;
-      const partnerSideSign = -mySideSign;
+      // Vektor relatif dari Dapa ke Najemy (+1 untuk Dapa->Najemy, -1 untuk Najemy->Dapa)
+      const pOffSign = activeRole === 'dapa' ? 1 : -1;
 
       if (amLeader) {
         isLeading = true;
@@ -465,8 +475,10 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
 
           const curPRightX = Math.cos(avatarYawRef.current);
           const curPRightZ = -Math.sin(avatarYawRef.current);
-          const pOffX = curPRightX * PAIR_SPACING * partnerSideSign;
-          const pOffZ = curPRightZ * PAIR_SPACING * partnerSideSign;
+          const curPFwdX = -Math.sin(avatarYawRef.current);
+          const curPFwdZ = -Math.cos(avatarYawRef.current);
+          const pOffX = (curPRightX * pairSpacing - curPFwdX * najemyBackOffset) * pOffSign;
+          const pOffZ = (curPRightZ * pairSpacing - curPFwdZ * najemyBackOffset) * pOffSign;
           const partnerAlreadyBlocked = isColliding(
             standPos.current.x + pOffX,
             standPos.current.z + pOffZ,
@@ -514,8 +526,12 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
 
         const pRightX = Math.cos(avatarYawRef.current);
         const pRightZ = -Math.sin(avatarYawRef.current);
-        const targetPartnerX = standPos.current.x + pRightX * PAIR_SPACING * partnerSideSign;
-        const targetPartnerZ = standPos.current.z + pRightZ * PAIR_SPACING * partnerSideSign;
+        const pFwdX = -Math.sin(avatarYawRef.current);
+        const pFwdZ = -Math.cos(avatarYawRef.current);
+        const d2nX = pRightX * pairSpacing - pFwdX * najemyBackOffset;
+        const d2nZ = pRightZ * pairSpacing - pFwdZ * najemyBackOffset;
+        const targetPartnerX = standPos.current.x + d2nX * pOffSign;
+        const targetPartnerZ = standPos.current.z + d2nZ * pOffSign;
 
         const rx =
           pullEase >= 1
@@ -549,8 +565,12 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
 
         const aRightX = Math.cos(ayaw);
         const aRightZ = -Math.sin(ayaw);
-        const myTargetX = ax + aRightX * PAIR_SPACING * mySideSign;
-        const myTargetZ = az + aRightZ * PAIR_SPACING * mySideSign;
+        const aFwdX = -Math.sin(ayaw);
+        const aFwdZ = -Math.cos(ayaw);
+        const d2nX = aRightX * pairSpacing - aFwdX * najemyBackOffset;
+        const d2nZ = aRightZ * pairSpacing - aFwdZ * najemyBackOffset;
+        const myTargetX = ax - d2nX * pOffSign;
+        const myTargetZ = az - d2nZ * pOffSign;
 
         standPos.current.x =
           pullEase >= 1
@@ -619,6 +639,16 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           0.822 + Math.abs(sway) * 0.04,
           midZ + sRightZ * 0.015 + sFwdZ * (0.015 + sway)
         );
+
+        const dapaRootX = activeRole === 'dapa' ? standPos.current.x : lockedRem.x;
+        const dapaRootZ = activeRole === 'dapa' ? standPos.current.z : lockedRem.z;
+        const armSway = coupleWalking ? Math.sin(state.clock.elapsedTime * 6.8) * 0.012 : 0;
+        livePoseRegistry.dapaArmCuffPoint.set(
+          dapaRootX + sRightX * 0.211 + sFwdX * (-0.013 + armSway),
+          1.131,
+          dapaRootZ + sRightZ * 0.211 + sFwdZ * (-0.013 + armSway)
+        );
+
         livePoseRegistry.handMeetYaw = sharedYaw;
         livePoseRegistry.handMeetActive = true;
       } else {

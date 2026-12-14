@@ -37,11 +37,13 @@ export const livePoseRegistry = {
 
   // Status penguncian pasangan saat bergandengan tangan (0-lag coupled pair)
   handLeaderRole: 'dapa' as 'dapa' | 'najemy',
+  handHoldStyle: 'hand' as 'hand' | 'arm',
   localLeadClaimedAt: 0,
   handLocked: false,
 
-  // Titik pertemuan telapak tangan saat menggenggam tangan
+  // Titik pertemuan telapak tangan / manset lengan Dapa saat menggenggam
   handMeetPoint: new THREE.Vector3(),
+  dapaArmCuffPoint: new THREE.Vector3(),
   handMeetYaw: 0,
   handMeetActive: false,
 };

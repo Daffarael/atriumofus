@@ -11,7 +11,7 @@ const KEYBOARD_GUIDE: Array<{ keys: string; desc: string }> = [
   { keys: 'Panah / Mouse', desc: 'Tengok sekitar' },
   { keys: 'Klik Foto', desc: 'Baca cerita' },
   { keys: 'V', desc: 'Kamera 1st / 3rd' },
-  { keys: 'H', desc: 'Genggam tangan' },
+  { keys: 'H / 2x H', desc: 'Genggam tangan / lengan' },
   { keys: 'G', desc: 'Samperin pasangan' },
   { keys: 'B', desc: 'Peta Bab' },
   { keys: 'L', desc: 'Surat & Tamu' },
@@ -89,6 +89,7 @@ export function MuseumHUD() {
   useEffect(() => {
     if (!hasEntered) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat) return;
       const target = e.target as HTMLElement | null;
       if (
         target &&
