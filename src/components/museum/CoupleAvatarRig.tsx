@@ -796,20 +796,24 @@ export function CoupleAvatarRig({
         const iLen2 = Math.max(0.18, vB.distanceTo(vC));
 
         if (isDapa && isSittingTogether && partnerPose) {
-          // Rangkulan santai turun dari bahu Dapa melingkari belakang ke lengan atas luar Najemy <-> memijit tangan Najemy
+          // Rangkulan melingkari di belakang bahu Najemy lalu tangan menempel di sisi luar-belakang lengan atasnya (tanpa menembus jaket)
           const refsFresh = Date.now() - livePoseRegistry.najemySeatRefsAt < 300;
           if (refsFresh) {
             vEmbrace
-              .copy(livePoseRegistry.najemyRightShoulder)
-              .addScaledVector(vRight, 0.056)
-              .addScaledVector(vUp, -0.068)
-              .addScaledVector(vFwd, -0.008);
+              .lerpVectors(
+                livePoseRegistry.najemyRightShoulder,
+                livePoseRegistry.najemyRightElbow,
+                0.24
+              )
+              .addScaledVector(vRight, 0.084)
+              .addScaledVector(vUp, 0.004)
+              .addScaledVector(vFwd, -0.052);
             vMassage.copy(livePoseRegistry.najemyHand);
           } else {
             vEmbrace
-              .set(partnerPose.x, 0.875, partnerPose.z)
-              .addScaledVector(vRight, 0.088)
-              .addScaledVector(vFwd, -0.015);
+              .set(partnerPose.x, 0.895, partnerPose.z)
+              .addScaledVector(vRight, 0.11)
+              .addScaledVector(vFwd, -0.08);
             vMassage
               .set(partnerPose.x, 0.7, partnerPose.z)
               .addScaledVector(vRight, -0.09)
@@ -825,9 +829,9 @@ export function CoupleAvatarRig({
 
           vPole
             .copy(vFwd)
-            .multiplyScalar(-0.91)
-            .addScaledVector(vUp, -0.3)
-            .addScaledVector(vRight, -0.22);
+            .multiplyScalar(-0.94)
+            .addScaledVector(vUp, -0.18)
+            .addScaledVector(vRight, -0.15);
           vPole2
             .copy(vRight)
             .multiplyScalar(-0.55)
@@ -865,18 +869,18 @@ export function CoupleAvatarRig({
           );
           bones.foreArm.updateMatrixWorld(true);
 
-          // Orientasi tangan: menggantung lembut di lengan atas kanan Najemy <-> telapak menghadap ke bawah di atas tangan Najemy
+          // Orientasi tangan: melingkari permukaan luar lengan atas Najemy ke depan-bawah <-> telapak di atas tangan Najemy
           vFingY
             .copy(vFwd)
-            .multiplyScalar(0.48)
-            .addScaledVector(vRight, 0.36)
-            .addScaledVector(vUp, -0.8)
+            .multiplyScalar(0.8)
+            .addScaledVector(vRight, -0.18)
+            .addScaledVector(vUp, -0.56)
             .normalize();
           vPalmZ
             .copy(vRight)
             .multiplyScalar(-0.88)
-            .addScaledVector(vFwd, -0.32)
-            .addScaledVector(vUp, -0.35);
+            .addScaledVector(vUp, -0.45)
+            .addScaledVector(vFwd, 0.15);
           vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
 
           vFing2
@@ -979,10 +983,11 @@ export function CoupleAvatarRig({
       }
 
       // Simpan titik tubuh Najemy agar Dapa bisa merangkul bahunya & memijit tangannya tepat di posisi aslinya
-      if (!isDapa && bones.hand && bones.outerArm) {
+      if (!isDapa && bones.hand && bones.outerArm && bones.outerForeArm) {
         rootGroupRef.current.updateMatrixWorld(true);
         bones.hand.getWorldPosition(livePoseRegistry.najemyHand);
         bones.outerArm.getWorldPosition(livePoseRegistry.najemyRightShoulder);
+        bones.outerForeArm.getWorldPosition(livePoseRegistry.najemyRightElbow);
         livePoseRegistry.najemySeatRefsAt = Date.now();
       }
       return;

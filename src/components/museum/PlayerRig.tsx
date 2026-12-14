@@ -453,11 +453,12 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         (remote?.sittingBenchId === activeBench.id || handHoldState === 'connected');
       const mySideSign = activeRole === 'dapa' ? -1 : 1;
       const seatLat = partnerSeatedHere ? 0.185 * mySideSign : 0;
+      const myFwdOff = partnerSeatedHere ? (activeRole === 'dapa' ? 0.018 : 0.042) : 0.03;
 
       standPos.current.set(
-        activeBench.position[0] + sRightX * seatLat + sFwdX * 0.03,
+        activeBench.position[0] + sRightX * seatLat + sFwdX * myFwdOff,
         EYE_HEIGHT,
-        activeBench.position[2] + sRightZ * seatLat + sFwdZ * 0.03
+        activeBench.position[2] + sRightZ * seatLat + sFwdZ * myFwdOff
       );
       avatarYawRef.current = sittingYaw;
       isMoving = false;
@@ -466,8 +467,9 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       livePoseRegistry.handMeetActive = false;
 
       if (partnerSeatedHere && remote) {
-        const remX = activeBench.position[0] - sRightX * seatLat + sFwdX * 0.03;
-        const remZ = activeBench.position[2] - sRightZ * seatLat + sFwdZ * 0.03;
+        const remFwdOff = activeRole === 'dapa' ? 0.042 : 0.018;
+        const remX = activeBench.position[0] - sRightX * seatLat + sFwdX * remFwdOff;
+        const remZ = activeBench.position[2] - sRightZ * seatLat + sFwdZ * remFwdOff;
         livePoseRegistry.lockedRemote = {
           x: remX,
           y: 0,

@@ -54,5 +54,6 @@ export const livePoseRegistry = {
   // Titik referensi tubuh Najemy saat duduk berdua (dipakai Dapa untuk merangkul bahu & memijit tangan)
   najemyHand: new THREE.Vector3(),
   najemyRightShoulder: new THREE.Vector3(),
+  najemyRightElbow: new THREE.Vector3(),
   najemySeatRefsAt: 0,
 };
