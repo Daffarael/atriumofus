@@ -244,7 +244,7 @@ export function MuseumHUD() {
       {/* PANEL INTERAKSI GENGGAM TANGAN */}
       {focusedFrameIdx === null &&
         partnerOnline &&
-        (handHoldState !== 'none' || nearPartner) && (
+        handHoldState !== 'none' && (
           <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 -translate-x-1/2">
             <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-[#e3d6c3] bg-[#fcf9f3]/95 px-4 py-2 text-xs text-[#3b2d22] shadow-xl backdrop-blur-md">
               {handHoldState === 'incoming' ? (
@@ -291,18 +291,7 @@ export function MuseumHUD() {
                     Lepas (H)
                   </button>
                 </>
-              ) : (
-                <>
-                  <span>Di sebelah {partnerLabel}</span>
-                  <button
-                    type="button"
-                    onClick={requestOrAcceptHandHold}
-                    className="rounded-full bg-[#8f673a] px-3 py-1 font-semibold text-[#fffcf7] hover:bg-[#7b572f] transition"
-                  >
-                    Genggam Tangan (H)
-                  </button>
-                </>
-              )}
+              ) : null}
             </div>
           </div>
         )}
