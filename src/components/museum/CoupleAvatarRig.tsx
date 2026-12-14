@@ -187,6 +187,8 @@ export function CoupleAvatarRig({
   const initializedPosRef = useRef(false);
   const activeActionRef = useRef<'idle' | 'walk'>('idle');
   const claspBlendRef = useRef(0);
+  const sitBlendRef = useRef(0);
+  const leanBlendRef = useRef(0);
 
   const vA = useMemo(() => new THREE.Vector3(), []);
   const vB = useMemo(() => new THREE.Vector3(), []);
@@ -240,48 +242,107 @@ export function CoupleAvatarRig({
     cloned.position.y = -b2.min.y;
 
     const side = role === 'dapa' ? 'Right' : 'Left';
-    const getFingerBones = (suffix: string) =>
+    const outerSide = role === 'dapa' ? 'Left' : 'Right';
+    const getFingerBones = (handSide: string, suffix: string) =>
       ['Index', 'Middle', 'Ring', 'Pinky']
-        .map((f) => cloned.getObjectByName(`${side}Hand${f}${suffix}`))
+        .map((f) => cloned.getObjectByName(`${handSide}Hand${f}${suffix}`))
         .filter((b): b is THREE.Object3D => Boolean(b));
 
-    const proximalBones = getFingerBones('1');
-    const middleBones = getFingerBones('2');
-    const distalBones = getFingerBones('3');
+    const proximalBones = getFingerBones(side, '1');
+    const middleBones = getFingerBones(side, '2');
+    const distalBones = getFingerBones(side, '3');
     const thumb1 = cloned.getObjectByName(`${side}HandThumb1`) || null;
     const thumb2 = cloned.getObjectByName(`${side}HandThumb2`) || null;
     const thumb3 = cloned.getObjectByName(`${side}HandThumb3`) || null;
     const index1 = cloned.getObjectByName(`${side}HandIndex1`) || null;
     const pinky1 = cloned.getObjectByName(`${side}HandPinky1`) || null;
 
+    const outerProximalBones = getFingerBones(outerSide, '1');
+    const outerMiddleBones = getFingerBones(outerSide, '2');
+    const outerDistalBones = getFingerBones(outerSide, '3');
+
+    const leftUpLeg = cloned.getObjectByName('LeftUpLeg') || null;
+    const rightUpLeg = cloned.getObjectByName('RightUpLeg') || null;
+    const leftLeg = cloned.getObjectByName('LeftLeg') || null;
+    const rightLeg = cloned.getObjectByName('RightLeg') || null;
+    const spine = cloned.getObjectByName('Spine') || null;
+    const spine1 = cloned.getObjectByName('Spine1') || null;
+    const spine2 = cloned.getObjectByName('Spine2') || null;
+    const neck = cloned.getObjectByName('Neck') || null;
+    const head = cloned.getObjectByName('Head') || null;
+    const arm = cloned.getObjectByName(`${side}Arm`) || null;
+    const foreArm = cloned.getObjectByName(`${side}ForeArm`) || null;
+    const hand = cloned.getObjectByName(`${side}Hand`) || null;
+    const outerArm = cloned.getObjectByName(`${outerSide}Arm`) || null;
+    const outerForeArm = cloned.getObjectByName(`${outerSide}ForeArm`) || null;
+    const outerHand = cloned.getObjectByName(`${outerSide}Hand`) || null;
+
     const allFingerBones = [
       ...proximalBones,
       ...middleBones,
       ...distalBones,
+      ...outerProximalBones,
+      ...outerMiddleBones,
+      ...outerDistalBones,
       thumb1,
       thumb2,
       thumb3,
     ].filter((b): b is THREE.Object3D => Boolean(b));
 
-    for (const fb of allFingerBones) {
-      fb.userData.restQuat = fb.quaternion.clone();
+    const allResetBones = [
+      ...allFingerBones,
+      leftUpLeg,
+      rightUpLeg,
+      leftLeg,
+      rightLeg,
+      spine,
+      spine1,
+      spine2,
+      neck,
+      head,
+      arm,
+      foreArm,
+      hand,
+      outerArm,
+      outerForeArm,
+      outerHand,
+    ].filter((b): b is THREE.Object3D => Boolean(b));
+
+    for (const rb of allResetBones) {
+      rb.userData.restQuat = rb.quaternion.clone();
     }
 
     return {
       clonedScene: cloned,
       bones: {
-        arm: cloned.getObjectByName(`${side}Arm`) || null,
-        foreArm: cloned.getObjectByName(`${side}ForeArm`) || null,
-        hand: cloned.getObjectByName(`${side}Hand`) || null,
+        arm,
+        foreArm,
+        hand,
+        outerArm,
+        outerForeArm,
+        outerHand,
+        leftUpLeg,
+        rightUpLeg,
+        leftLeg,
+        rightLeg,
+        spine,
+        spine1,
+        spine2,
+        neck,
+        head,
         proximalBones,
         middleBones,
         distalBones,
+        outerProximalBones,
+        outerMiddleBones,
+        outerDistalBones,
         thumb1,
         thumb2,
         thumb3,
         index1,
         pinky1,
         allFingerBones,
+        allResetBones,
       },
     };
   }, [avatarGltf.scene, role]);
@@ -316,15 +377,17 @@ export function CoupleAvatarRig({
     const pose = poseSource();
     if (!rootGroupRef.current) return;
 
-    for (const fb of bones.allFingerBones) {
-      if (fb.userData.restQuat) {
-        fb.quaternion.copy(fb.userData.restQuat as THREE.Quaternion);
+    for (const rb of bones.allResetBones) {
+      if (rb.userData.restQuat) {
+        rb.quaternion.copy(rb.userData.restQuat as THREE.Quaternion);
       }
     }
 
     if (!pose) {
       initializedPosRef.current = false;
       claspBlendRef.current = 0;
+      sitBlendRef.current = 0;
+      leanBlendRef.current = 0;
       rootGroupRef.current.visible = false;
       animSetup.mixer.update(dt);
       return;
@@ -332,12 +395,33 @@ export function CoupleAvatarRig({
 
     rootGroupRef.current.visible = visible;
 
+    const isDapa = role === 'dapa';
+    const isSitting = Boolean(pose.sittingBenchId);
+    const partnerPose = isLocalPlayer
+      ? livePoseRegistry.lockedRemote || livePoseRegistry.remote
+      : livePoseRegistry.local;
+    const isSittingTogether =
+      isSitting &&
+      Boolean(partnerPose?.sittingBenchId && partnerPose.sittingBenchId === pose.sittingBenchId);
+
+    sitBlendRef.current = THREE.MathUtils.lerp(
+      sitBlendRef.current,
+      isSitting ? 1 : 0,
+      1 - Math.exp(-12 * dt)
+    );
+    leanBlendRef.current = THREE.MathUtils.lerp(
+      leanBlendRef.current,
+      isSittingTogether ? 1 : 0,
+      1 - Math.exp(-9 * dt)
+    );
+    const sitYDrop = THREE.MathUtils.lerp(0, isDapa ? -0.355 : -0.358, sitBlendRef.current);
+
     const targetModelYaw = pose.yaw + Math.PI;
     if (!initializedPosRef.current) {
       currentPosRef.current.set(pose.x, 0, pose.z);
       currentYawRef.current = targetModelYaw;
       initializedPosRef.current = true;
-    } else if (isLocalPlayer || (handHoldActive && livePoseRegistry.handLocked)) {
+    } else if (isLocalPlayer || isSitting || (handHoldActive && livePoseRegistry.handLocked)) {
       currentPosRef.current.set(pose.x, 0, pose.z);
       currentYawRef.current = targetModelYaw;
     } else {
@@ -351,7 +435,7 @@ export function CoupleAvatarRig({
       currentYawRef.current += diff * lerpAlpha;
     }
 
-    rootGroupRef.current.position.copy(currentPosRef.current);
+    rootGroupRef.current.position.set(currentPosRef.current.x, sitYDrop, currentPosRef.current.z);
     rootGroupRef.current.rotation.y = currentYawRef.current;
     rootGroupRef.current.updateMatrixWorld(true);
 
@@ -391,6 +475,208 @@ export function CoupleAvatarRig({
     }
 
     animSetup.mixer.update(dt);
+
+    // Pose Duduk Berdua & Bersandar Hangat di Bangku
+    const s = sitBlendRef.current;
+    if (s > 0.005) {
+      claspBlendRef.current = 0;
+      const l = leanBlendRef.current;
+
+      // Tekuk paha ke depan & lutut ke bawah sehingga duduk rapi di bantalan dan sepatu menapak lantai
+      if (bones.leftUpLeg) {
+        bones.leftUpLeg.rotateX(1.44 * s);
+        bones.leftUpLeg.rotateZ((isDapa ? -0.06 : 0.02) * s);
+      }
+      if (bones.rightUpLeg) {
+        bones.rightUpLeg.rotateX(1.44 * s);
+        bones.rightUpLeg.rotateZ((isDapa ? 0.06 : -0.02) * s);
+      }
+      if (bones.leftLeg) bones.leftLeg.rotateX(-1.45 * s);
+      if (bones.rightLeg) bones.rightLeg.rotateX(-1.45 * s);
+
+      // Postur punggung rileks, lalu Najemy bersandar lembut ke bahu kanan Dapa
+      if (bones.spine) bones.spine.rotateX(-0.04 * s);
+      if (bones.spine1) bones.spine1.rotateX(-0.03 * s);
+
+      if (l > 0.005) {
+        if (!isDapa) {
+          if (bones.spine) bones.spine.rotateZ(-0.10 * l);
+          if (bones.spine1) bones.spine1.rotateZ(-0.10 * l);
+          if (bones.spine2) bones.spine2.rotateZ(-0.08 * l);
+          if (bones.neck) bones.neck.rotateZ(-0.15 * l);
+          if (bones.head) {
+            bones.head.rotateZ(-0.17 * l);
+            bones.head.rotateX(0.04 * l);
+          }
+        } else {
+          if (bones.neck) bones.neck.rotateZ(0.05 * l);
+          if (bones.head) bones.head.rotateZ(0.07 * l);
+        }
+      }
+
+      rootGroupRef.current.updateMatrixWorld(true);
+
+      vFwd.set(-Math.sin(renderedYaw), 0, -Math.cos(renderedYaw));
+      vRight.set(Math.cos(renderedYaw), 0, -Math.sin(renderedYaw));
+      const outerSign = isDapa ? -1 : 1;
+
+      // Tangan luar istirahat tenang di atas paha
+      if (bones.outerArm && bones.outerForeArm && bones.outerHand) {
+        bones.outerArm.getWorldPosition(vA);
+        bones.outerForeArm.getWorldPosition(vB);
+        bones.outerHand.getWorldPosition(vC);
+        const oLen1 = Math.max(0.18, vA.distanceTo(vB));
+        const oLen2 = Math.max(0.18, vB.distanceTo(vC));
+
+        vWrist
+          .set(currentPosRef.current.x, 0.565, currentPosRef.current.z)
+          .addScaledVector(vRight, outerSign * 0.135)
+          .addScaledVector(vFwd, 0.24);
+        vPole
+          .copy(vRight)
+          .multiplyScalar(outerSign * 0.45)
+          .addScaledVector(vFwd, -0.82)
+          .addScaledVector(vUp, -0.25)
+          .normalize();
+        solveTwoBoneElbowWorld(vA, vWrist, oLen1, oLen2, vPole, vElbow, vDir, vDes);
+
+        aimBoneTowardWorldPoint(
+          bones.outerArm,
+          bones.outerForeArm,
+          vElbow,
+          0.95 * s,
+          vA,
+          vB,
+          vDir,
+          vDes,
+          q1,
+          q2,
+          q3
+        );
+        bones.outerArm.updateMatrixWorld(true);
+        aimBoneTowardWorldPoint(
+          bones.outerForeArm,
+          bones.outerHand,
+          vWrist,
+          0.96 * s,
+          vA,
+          vB,
+          vDir,
+          vDes,
+          q1,
+          q2,
+          q3
+        );
+        bones.outerForeArm.updateMatrixWorld(true);
+
+        vFingY
+          .copy(vFwd)
+          .multiplyScalar(0.86)
+          .addScaledVector(vRight, -outerSign * 0.34)
+          .addScaledVector(vUp, -0.24)
+          .normalize();
+        vPalmZ.copy(vUp).multiplyScalar(-1).addScaledVector(vFingY, vUp.dot(vFingY)).normalize();
+        orientBoneBasisWorld(
+          bones.outerHand,
+          vFingY,
+          vPalmZ,
+          0.9 * s,
+          vBasisX,
+          vBasisY,
+          vBasisZ,
+          m4,
+          q1,
+          q2
+        );
+        for (const b of bones.outerProximalBones) b.rotateX(0.16 * s);
+        for (const b of bones.outerMiddleBones) b.rotateX(0.24 * s);
+        for (const b of bones.outerDistalBones) b.rotateX(0.18 * s);
+      }
+
+      // Tangan dalam diletakkan hangat di pangkuan (bersama di tengah saat duduk berdua)
+      if (bones.arm && bones.foreArm && bones.hand) {
+        bones.arm.getWorldPosition(vA);
+        bones.foreArm.getWorldPosition(vB);
+        bones.hand.getWorldPosition(vC);
+        const iLen1 = Math.max(0.18, vA.distanceTo(vB));
+        const iLen2 = Math.max(0.18, vB.distanceTo(vC));
+
+        if (isSittingTogether && partnerPose) {
+          const midX = (currentPosRef.current.x + partnerPose.x) * 0.5;
+          const midZ = (currentPosRef.current.z + partnerPose.z) * 0.5;
+          vWrist
+            .set(midX, isDapa ? 0.555 : 0.578, midZ)
+            .addScaledVector(vRight, isDapa ? -0.025 : 0.015)
+            .addScaledVector(vFwd, isDapa ? 0.23 : 0.245);
+        } else {
+          vWrist
+            .set(currentPosRef.current.x, 0.565, currentPosRef.current.z)
+            .addScaledVector(vRight, -outerSign * 0.115)
+            .addScaledVector(vFwd, 0.24);
+        }
+
+        vPole
+          .copy(vRight)
+          .multiplyScalar(-outerSign * 0.2)
+          .addScaledVector(vFwd, -0.88)
+          .addScaledVector(vUp, -0.3)
+          .normalize();
+        solveTwoBoneElbowWorld(vA, vWrist, iLen1, iLen2, vPole, vElbow, vDir, vDes);
+
+        aimBoneTowardWorldPoint(
+          bones.arm,
+          bones.foreArm,
+          vElbow,
+          0.95 * s,
+          vA,
+          vB,
+          vDir,
+          vDes,
+          q1,
+          q2,
+          q3
+        );
+        bones.arm.updateMatrixWorld(true);
+        aimBoneTowardWorldPoint(
+          bones.foreArm,
+          bones.hand,
+          vWrist,
+          0.96 * s,
+          vA,
+          vB,
+          vDir,
+          vDes,
+          q1,
+          q2,
+          q3
+        );
+        bones.foreArm.updateMatrixWorld(true);
+
+        vFingY
+          .copy(vFwd)
+          .multiplyScalar(0.84)
+          .addScaledVector(vRight, outerSign * 0.38)
+          .addScaledVector(vUp, -0.22)
+          .normalize();
+        vPalmZ.copy(vUp).multiplyScalar(-1).addScaledVector(vFingY, vUp.dot(vFingY)).normalize();
+        orientBoneBasisWorld(
+          bones.hand,
+          vFingY,
+          vPalmZ,
+          0.9 * s,
+          vBasisX,
+          vBasisY,
+          vBasisZ,
+          m4,
+          q1,
+          q2
+        );
+        for (const b of bones.proximalBones) b.rotateX(0.18 * s);
+        for (const b of bones.middleBones) b.rotateX(0.26 * s);
+        for (const b of bones.distalBones) b.rotateX(0.18 * s);
+      }
+      return;
+    }
 
     // Genggam Tangan Penuh: 2-Bone Arm IK + Orientasi Telapak Berhadapan + Tekukan Jari & Ibu Jari Realistis
     if (!handHoldActive || !livePoseRegistry.handMeetActive || !handTarget) {

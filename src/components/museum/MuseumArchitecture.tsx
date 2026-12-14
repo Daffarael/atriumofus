@@ -10,8 +10,8 @@ import {
 } from '../../lib/museumLayoutGenerator';
 import type { MuseumLayout, MuseumSettings } from '../../types/museum';
 import {
-  AtriumBenchIsland,
   AtriumPlanterIsland,
+  CoupleBench,
   GoldenDustMotes,
   NormalizedGltfModel,
 } from './AtriumDecor';
@@ -480,10 +480,7 @@ export function MuseumArchitecture({
             </group>
           )}
 
-          {/* Pulau tengah: Bangku kulit/kayu atau Planter tanaman */}
-          {bay.islandProp === 'bench' && (
-            <AtriumBenchIsland position={[0, 0, bay.zCenter]} />
-          )}
+          {/* Pulau tengah: Planter tanaman (bangku dirender lewat layout.benches) */}
           {bay.islandProp === 'planter' && (
             <AtriumPlanterIsland
               position={[0, 0, bay.zCenter]}
@@ -492,6 +489,13 @@ export function MuseumArchitecture({
           )}
         </group>
       ))}
+
+      {/* Semua Bangku Berdua Interaktif di Lorong Galeri */}
+      {layout.benches
+        .filter((b) => b.id.startsWith('bench-bay-'))
+        .map((bench) => (
+          <CoupleBench key={bench.id} bench={bench} />
+        ))}
 
       {/* ================================================================= */}
       {/* 7. LAMPU TRACK SPOTLIGHT DI PLAFON + BINGKAI FOTO & PLAKAT        */}

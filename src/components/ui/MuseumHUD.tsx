@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Menu, X } from 'lucide-react';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
+import { livePoseRegistry } from '../../lib/livePoseRegistry';
 import { MobileJoystick } from './MobileJoystick';
 
 const DEFAULT_AUDIO_URL = '/audio/romansa-ke-masa-depan.mp3';
@@ -12,6 +13,7 @@ const KEYBOARD_GUIDE: Array<{ keys: string; desc: string }> = [
   { keys: 'Klik Foto', desc: 'Baca cerita' },
   { keys: 'V', desc: 'Kamera 1st / 3rd' },
   { keys: 'H / 2x H', desc: 'Genggam tangan / lengan' },
+  { keys: 'Klik Bangku / E', desc: 'Duduk & bersandar' },
   { keys: 'G', desc: 'Samperin pasangan' },
   { keys: 'B', desc: 'Peta Bab' },
   { keys: 'L', desc: 'Surat & Tamu' },
@@ -146,6 +148,31 @@ export function MuseumHUD() {
           if (st.partnerOnline && (st.handHoldState !== 'none' || closeEnough)) {
             e.preventDefault();
             st.requestOrAcceptHandHold();
+          }
+          break;
+        }
+        case 'KeyE': {
+          if (st.sittingBenchId) {
+            e.preventDefault();
+            st.standFromBench(false);
+            break;
+          }
+          if (st.layout) {
+            const lx = livePoseRegistry.local.x;
+            const lz = livePoseRegistry.local.z;
+            let nearestId: string | null = null;
+            let nearestDist = 2.5;
+            for (const b of st.layout.benches) {
+              const d = Math.hypot(b.position[0] - lx, b.position[2] - lz);
+              if (d < nearestDist) {
+                nearestDist = d;
+                nearestId = b.id;
+              }
+            }
+            if (nearestId) {
+              e.preventDefault();
+              st.sitOnBench(nearestId);
+            }
           }
           break;
         }

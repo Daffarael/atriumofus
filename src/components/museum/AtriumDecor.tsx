@@ -1,8 +1,10 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useTiledPbrSet } from '../../config/pbrMaterials';
+import { useMuseumStore } from '../../hooks/useMuseumStore';
+import type { PlacedBench } from '../../types/museum';
 
 interface NormalizedGltfProps {
   url: string;
@@ -191,13 +193,16 @@ export function AtriumPlanterIsland({
 }
 
 /**
- * Bangku Galeri Museum dari kayu kenari + twin Ottoman kulit/kain asli.
+ * Bangku Berdua Interaktif (Couple Loveseat):
+ * Kayu kenari (walnut) dengan bantalan linen krem hangat, kaki beraksen kuningan,
+ * dan sandaran opsional. Klik bangku (atau tekan E di dekatnya) untuk duduk berdua & bersandar.
  */
-export function AtriumBenchIsland({
-  position,
-}: {
-  position: [number, number, number];
-}) {
+export function CoupleBench({ bench }: { bench: PlacedBench }) {
+  const [hovered, setHovered] = useState(false);
+  const sitOnBench = useMuseumStore((s) => s.sitOnBench);
+  const sittingBenchId = useMuseumStore((s) => s.sittingBenchId);
+  const isOccupied = sittingBenchId === bench.id;
+
   const woodTex = useTiledPbrSet(
     {
       map: '/textures/wood/color.jpg',
@@ -208,30 +213,91 @@ export function AtriumBenchIsland({
     [2, 1]
   );
 
+  const cushionColor = hovered && !isOccupied ? '#faf3e6' : '#f3eadb';
+
   return (
-    <group position={position}>
-      {/* Alas kayu arsitektural tipis */}
-      <mesh position={[0, 0.045, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.92, 0.09, 2.02]} />
+    <group
+      position={bench.position}
+      rotation={[0, bench.rotationY, 0]}
+      onClick={(e) => {
+        e.stopPropagation();
+        sitOnBench(bench.id);
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        document.body.style.cursor = 'auto';
+      }}
+    >
+      {/* 4 Kaki Kayu Walnut + Sepatu Kuningan */}
+      {[-0.63, 0.63].map((lx) =>
+        [-0.21, 0.21].map((lz) => (
+          <group key={`leg-${lx}-${lz}`} position={[lx, 0, lz]}>
+            <mesh position={[0, 0.19, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.065, 0.32, 0.065]} />
+              <meshStandardMaterial {...woodTex} color="#543b29" roughness={0.48} />
+            </mesh>
+            <mesh position={[0, 0.02, 0]}>
+              <boxGeometry args={[0.068, 0.04, 0.068]} />
+              <meshStandardMaterial color="#b89254" roughness={0.32} metalness={0.82} />
+            </mesh>
+          </group>
+        ))
+      )}
+
+      {/* Rangka Kayu Dudukan Bawah */}
+      <mesh position={[0, 0.345, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.5, 0.065, 0.56]} />
+        <meshStandardMaterial {...woodTex} color="#5c412e" roughness={0.48} />
+      </mesh>
+      {/* List Kuningan Tipis di Rangka */}
+      <mesh position={[0, 0.312, 0]}>
+        <boxGeometry args={[1.505, 0.012, 0.565]} />
+        <meshStandardMaterial color="#b89254" roughness={0.32} metalness={0.85} />
+      </mesh>
+
+      {/* Bantalan Dudukan Berdua Linen Krem Empuk (Permukaan Atas y = 0.465m) */}
+      <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.52, 0.095, 0.58]} />
         <meshStandardMaterial
-          {...woodTex}
-          color="#5c4230"
-          roughness={0.5}
-          metalness={0.05}
+          color={cushionColor}
+          roughness={0.82}
+          metalness={0.02}
+          emissive="#ffdfa8"
+          emissiveIntensity={hovered && !isOccupied ? 0.06 : 0}
         />
       </mesh>
-      <NormalizedGltfModel
-        url="/models/ottoman_01/Ottoman_01_1k.gltf"
-        targetHeight={0.44}
-        position={[0, 0.09, -0.48]}
-        rotationY={Math.PI / 2}
-      />
-      <NormalizedGltfModel
-        url="/models/ottoman_01/Ottoman_01_1k.gltf"
-        targetHeight={0.44}
-        position={[0, 0.09, 0.48]}
-        rotationY={-Math.PI / 2}
-      />
+      {/* Garis Jahitan Tengah Bantalan Dua Dudukan */}
+      <mesh position={[0, 0.469, 0]}>
+        <boxGeometry args={[0.008, 0.004, 0.54]} />
+        <meshStandardMaterial color="#dccdb8" roughness={0.9} />
+      </mesh>
+
+      {/* Sandaran Punggung Hangat (Khusus Bangku Loveseat Sanctuary) */}
+      {bench.hasBackrest && (
+        <group position={[0, 0.42, 0.25]} rotation={[0.14, 0, 0]}>
+          {[-0.54, 0.54].map((bx) => (
+            <mesh key={`post-${bx}`} position={[bx, 0.17, 0.02]} castShadow>
+              <boxGeometry args={[0.055, 0.36, 0.045]} />
+              <meshStandardMaterial {...woodTex} color="#543b29" roughness={0.48} />
+            </mesh>
+          ))}
+          {/* Papan Belakang Kayu Sandaran */}
+          <mesh position={[0, 0.29, 0.032]} castShadow receiveShadow>
+            <boxGeometry args={[1.46, 0.24, 0.03]} />
+            <meshStandardMaterial {...woodTex} color="#5c412e" roughness={0.5} />
+          </mesh>
+          {/* Bantalan Sandaran Empuk */}
+          <mesh position={[0, 0.29, -0.005]} castShadow receiveShadow>
+            <boxGeometry args={[1.42, 0.22, 0.055]} />
+            <meshStandardMaterial color={cushionColor} roughness={0.84} />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }

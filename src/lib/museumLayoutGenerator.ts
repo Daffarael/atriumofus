@@ -4,6 +4,7 @@ import type {
   CorridorBay,
   Memory,
   MuseumLayout,
+  PlacedBench,
   PlacedFrame,
   WallCollider,
 } from '../types/museum';
@@ -74,13 +75,14 @@ export function generateMuseumLayout(
   const bays: CorridorBay[] = [];
   const archways: ArchwayPlacement[] = [];
   const frames: PlacedFrame[] = [];
+  const benches: PlacedBench[] = [];
   const colliders: WallCollider[] = [];
 
-  // Dinding belakang Foyer (Z = +4.2)
+  // Dinding belakang Foyer (Z = +4.2) pas di permukaan dinding tanpa pembatas udara
   colliders.push({
     minX: -CORRIDOR_HALF_WIDTH - WALL_THICKNESS,
     maxX: CORRIDOR_HALF_WIDTH + WALL_THICKNESS,
-    minZ: foyerZStart - 0.15,
+    minZ: foyerZStart,
     maxZ: foyerZStart + WALL_THICKNESS,
   });
 
@@ -100,12 +102,12 @@ export function generateMuseumLayout(
     }
   );
 
-  // Collider podium sambutan di Foyer tengah (0, 0, -0.6)
+  // Collider podium sambutan di Foyer tengah (0, 0, -0.6) pas ukuran alas 0.98m x 0.58m
   colliders.push({
-    minX: -0.65,
-    maxX: 0.65,
-    minZ: -1.15,
-    maxZ: -0.05,
+    minX: -0.49,
+    maxX: 0.49,
+    minZ: -0.89,
+    maxZ: -0.31,
     blocksCamera: false,
   });
 
@@ -138,19 +140,19 @@ export function generateMuseumLayout(
       isMainEntrance: chIdx === 0,
     });
 
-    // Collider pilar kiri & kanan gerbang lengkung (menyisakan bukaan tengah selebar 5.4m)
+    // Collider pilar kiri & kanan gerbang lengkung pas ukuran fisik pilar (1.6m x 0.85m)
     colliders.push(
       {
         minX: -CORRIDOR_HALF_WIDTH - WALL_THICKNESS,
-        maxX: -2.7,
-        minZ: archZ - 0.45,
-        maxZ: archZ + 0.45,
+        maxX: -2.66,
+        minZ: archZ - 0.43,
+        maxZ: archZ + 0.43,
       },
       {
-        minX: 2.7,
+        minX: 2.66,
         maxX: CORRIDOR_HALF_WIDTH + WALL_THICKNESS,
-        minZ: archZ - 0.45,
-        maxZ: archZ + 0.45,
+        minZ: archZ - 0.43,
+        maxZ: archZ + 0.43,
       },
       {
         minX: -CORRIDOR_HALF_WIDTH - WALL_THICKNESS,
@@ -181,10 +183,10 @@ export function generateMuseumLayout(
       const zEnd = cursorZ - BAY_LENGTH;
       const zCenter = (zStart + zEnd) * 0.5;
 
-      // Selang-seling dekorasi pulau tengah: Planter -> Bench -> Kosong/Planter
+      // Selang-seling dekorasi pulau tengah dimulai dari Bangku Berdua agar selalu tersedia sejak ruang pertama
       let islandProp: 'none' | 'bench' | 'planter' = 'none';
-      if (b % 2 === 0 && chMemories.length > 0) {
-        islandProp = globalBayIndex % 4 === 0 ? 'planter' : 'bench';
+      if (b % 2 === 0) {
+        islandProp = globalBayIndex % 2 === 0 ? 'bench' : 'planter';
       }
 
       const bay: CorridorBay = {
@@ -216,28 +218,35 @@ export function generateMuseumLayout(
         }
       );
 
-      // Island prop collider (memberi ruang jalan > 2.7m di sisi kiri & kanan)
+      // Tempatkan maks. 2 bingkai di bay ini (kiri & kanan)
+      const leftMem = chMemories[b * 2];
+      const rightMem = chMemories[b * 2 + 1];
+
+      // Island prop collider pas dengan ukuran objek 3D aslinya
       if (islandProp === 'bench') {
+        const benchId = `bench-bay-${globalBayIndex}`;
+        benches.push({
+          id: benchId,
+          position: [0, 0, zCenter],
+          rotationY: leftMem || !rightMem ? Math.PI / 2 : -Math.PI / 2,
+          hasBackrest: false,
+        });
         colliders.push({
-          minX: -0.55,
-          maxX: 0.55,
-          minZ: zCenter - 1.05,
-          maxZ: zCenter + 1.05,
+          minX: -0.3,
+          maxX: 0.3,
+          minZ: zCenter - 0.77,
+          maxZ: zCenter + 0.77,
           blocksCamera: false,
         });
       } else if (islandProp === 'planter') {
         colliders.push({
-          minX: -0.75,
-          maxX: 0.75,
-          minZ: zCenter - 0.75,
-          maxZ: zCenter + 0.75,
+          minX: -0.71,
+          maxX: 0.71,
+          minZ: zCenter - 0.71,
+          maxZ: zCenter + 0.71,
           blocksCamera: false,
         });
       }
-
-      // Tempatkan maks. 2 bingkai di bay ini (kiri & kanan)
-      const leftMem = chMemories[b * 2];
-      const rightMem = chMemories[b * 2 + 1];
 
       const pair: Array<{ mem: Memory | undefined; side: 'left' | 'right' }> = [
         { mem: leftMem, side: 'left' },
@@ -302,15 +311,15 @@ export function generateMuseumLayout(
   colliders.push(
     {
       minX: -CORRIDOR_HALF_WIDTH - WALL_THICKNESS,
-      maxX: -2.7,
-      minZ: sanctuaryEntryZ - 0.45,
-      maxZ: sanctuaryEntryZ + 0.45,
+      maxX: -2.66,
+      minZ: sanctuaryEntryZ - 0.43,
+      maxZ: sanctuaryEntryZ + 0.43,
     },
     {
-      minX: 2.7,
+      minX: 2.66,
       maxX: CORRIDOR_HALF_WIDTH + WALL_THICKNESS,
-      minZ: sanctuaryEntryZ - 0.45,
-      maxZ: sanctuaryEntryZ + 0.45,
+      minZ: sanctuaryEntryZ - 0.43,
+      maxZ: sanctuaryEntryZ + 0.43,
     },
     {
       minX: -CORRIDOR_HALF_WIDTH - WALL_THICKNESS,
@@ -349,14 +358,14 @@ export function generateMuseumLayout(
     {
       minX: -SANCTUARY_HALF_WIDTH - WALL_THICKNESS,
       maxX: -CORRIDOR_HALF_WIDTH,
-      minZ: corridorEndZ - 0.25,
-      maxZ: corridorEndZ + 0.25,
+      minZ: corridorEndZ - WALL_THICKNESS * 0.5,
+      maxZ: corridorEndZ + WALL_THICKNESS * 0.5,
     },
     {
       minX: CORRIDOR_HALF_WIDTH,
       maxX: SANCTUARY_HALF_WIDTH + WALL_THICKNESS,
-      minZ: corridorEndZ - 0.25,
-      maxZ: corridorEndZ + 0.25,
+      minZ: corridorEndZ - WALL_THICKNESS * 0.5,
+      maxZ: corridorEndZ + WALL_THICKNESS * 0.5,
     },
     // Dinding paling belakang Sanctuary
     {
@@ -365,23 +374,60 @@ export function generateMuseumLayout(
       minZ: sanctuaryZEnd - WALL_THICKNESS,
       maxZ: sanctuaryZEnd,
     },
-    // Planter pohon utama di pusat Golden Sanctuary
+    // Planter pohon bundar di pusat Golden Sanctuary (collider lingkaran murni tanpa sudut kotak tak terlihat)
     {
-      minX: -1.45,
-      maxX: 1.45,
-      minZ: sanctuaryCenterZ - 1.45,
-      maxZ: sanctuaryCenterZ + 1.45,
+      minX: -1.44,
+      maxX: 1.44,
+      minZ: sanctuaryCenterZ - 1.44,
+      maxZ: sanctuaryCenterZ + 1.44,
       blocksCamera: false,
+      circle: { x: 0, z: sanctuaryCenterZ, radius: 1.44 },
     },
-    // Pedestal Surat Interaktif
+    // Pedestal Surat Interaktif pas ukuran fisik 0.98m x 0.64m
     {
-      minX: -0.65,
-      maxX: 0.65,
-      minZ: sanctuaryZEnd + 2.35,
-      maxZ: sanctuaryZEnd + 3.25,
+      minX: -0.49,
+      maxX: 0.49,
+      minZ: sanctuaryZEnd + 2.48,
+      maxZ: sanctuaryZEnd + 3.12,
       blocksCamera: false,
     }
   );
+
+  // Bangku Berdua (Couple Loveseat) di Golden Sanctuary (Kiri, Kanan menghadap pohon skylight, dan Tengah menghadap foto utama)
+  const sanctuaryBenches: PlacedBench[] = [
+    {
+      id: 'bench-sanctuary-front',
+      position: [0, 0, sanctuaryCenterZ - 2.35],
+      rotationY: 0,
+      hasBackrest: true,
+    },
+    {
+      id: 'bench-sanctuary-left',
+      position: [-3.05, 0, sanctuaryCenterZ],
+      rotationY: -Math.PI / 2,
+      hasBackrest: true,
+    },
+    {
+      id: 'bench-sanctuary-right',
+      position: [3.05, 0, sanctuaryCenterZ],
+      rotationY: Math.PI / 2,
+      hasBackrest: true,
+    },
+  ];
+
+  for (const sb of sanctuaryBenches) {
+    benches.push(sb);
+    const alongX = Math.abs(Math.cos(sb.rotationY)) > 0.7;
+    const halfX = alongX ? 0.77 : 0.31;
+    const halfZ = alongX ? 0.31 : 0.77;
+    colliders.push({
+      minX: sb.position[0] - halfX,
+      maxX: sb.position[0] + halfX,
+      minZ: sb.position[2] - halfZ,
+      maxZ: sb.position[2] + halfZ,
+      blocksCamera: false,
+    });
+  }
 
   const featuredMemory =
     sortedMemories.find((m) => m.is_featured) || sortedMemories[sortedMemories.length - 1] || null;
@@ -392,6 +438,7 @@ export function generateMuseumLayout(
     bays,
     archways,
     frames,
+    benches,
     corridorEndZ,
     sanctuaryCenterZ,
     sanctuaryZEnd,

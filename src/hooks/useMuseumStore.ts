@@ -53,6 +53,9 @@ interface MuseumStoreState {
   handHoldStyle: 'hand' | 'arm';
   handConnectedAt: number;
   handLeadTimestamp: number;
+  sittingBenchId: string | null;
+  sittingYaw: number;
+  sittingStartedAt: number;
   watchTogetherBy: string | null;
   releaseCloudNotice: { text: string; speakerRole: CoupleRole; nonce: number } | null;
 
@@ -92,6 +95,8 @@ interface MuseumStoreState {
   toggleViewMode: () => void;
   requestOrAcceptHandHold: () => void;
   declineOrReleaseHandHold: () => void;
+  sitOnBench: (benchId: string) => void;
+  standFromBench: (fromRemote?: boolean) => void;
   clearReleaseCloudNotice: () => void;
   teleportToPartner: () => void;
   setPartnerDistance: (d: number | null) => void;
@@ -105,6 +110,8 @@ interface MuseumStoreState {
       isMoving: boolean;
       walkingSpeed: number;
       isLeading: boolean;
+      sittingBenchId?: string | null;
+      sittingYaw?: number;
     },
     force?: boolean
   ) => void;
@@ -236,6 +243,8 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
         walkingSpeed: pose.walkingSpeed,
         isHoldingHands: pose.isHoldingHands,
         isLeading: Boolean(pose.isLeading),
+        sittingBenchId: pose.sittingBenchId ?? null,
+        sittingYaw: pose.sittingYaw ?? pose.yaw,
         updatedAt: Date.now(),
       };
 
@@ -372,6 +381,23 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
         if (state.handHoldState === 'connected') {
           set({ focusedFrameIdx: null, watchTogetherBy: null });
         }
+      } else if (type === 'sit_bench') {
+        if (typeof payload.benchId === 'string') {
+          const seatYaw = typeof payload.seatYaw === 'number' ? payload.seatYaw : 0;
+          livePoseRegistry.local.sittingBenchId = payload.benchId;
+          livePoseRegistry.local.sittingYaw = seatYaw;
+          set({
+            sittingBenchId: payload.benchId,
+            sittingYaw: seatYaw,
+            sittingStartedAt: Date.now(),
+            viewMode: 'third',
+            focusedFrameIdx: null,
+          });
+        }
+      } else if (type === 'stand_bench') {
+        if (state.sittingBenchId && (!payload.benchId || payload.benchId === state.sittingBenchId)) {
+          get().standFromBench(true);
+        }
       }
     },
   });
@@ -405,6 +431,9 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   handHoldStyle: 'hand',
   handConnectedAt: 0,
   handLeadTimestamp: 0,
+  sittingBenchId: null,
+  sittingYaw: 0,
+  sittingStartedAt: 0,
   watchTogetherBy: null,
   releaseCloudNotice: null,
 
@@ -586,6 +615,8 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       handHoldState: 'none',
       handHoldStyle: 'hand',
       handConnectedAt: 0,
+      sittingBenchId: null,
+      sittingStartedAt: 0,
       partnerOnline: false,
       partnerPoseReady: false,
       partnerDistance: null,
@@ -648,6 +679,8 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       handHoldState: 'none',
       handHoldStyle: 'hand',
       handConnectedAt: 0,
+      sittingBenchId: null,
+      sittingStartedAt: 0,
       watchTogetherBy: null,
       releaseCloudNotice: cloud,
     });
@@ -677,6 +710,67 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   },
 
   clearReleaseCloudNotice: () => set({ releaseCloudNotice: null }),
+
+  sitOnBench: (benchId: string) => {
+    const { layout, activeRole, sittingBenchId, partnerOnline, handHoldState, partnerDistance } =
+      get();
+    if (!layout || !activeRole) return;
+    if (sittingBenchId === benchId) {
+      get().standFromBench(false);
+      return;
+    }
+    const bench = layout.benches.find((b) => b.id === benchId);
+    if (!bench) return;
+
+    let seatYaw = bench.rotationY;
+    if (!bench.hasBackrest) {
+      // Pada bangku galeri tanpa sandaran, cek apakah ada foto di kedua dinding pada Z tersebut
+      const leftFrame = layout.frames.find(
+        (f) => f.side === 'left' && Math.abs(f.position[2] - bench.position[2]) < 1.2
+      );
+      const rightFrame = layout.frames.find(
+        (f) => f.side === 'right' && Math.abs(f.position[2] - bench.position[2]) < 1.2
+      );
+      if (leftFrame && rightFrame) {
+        seatYaw = Math.sin(livePoseRegistry.local.yaw) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+    }
+
+    const now = Date.now();
+    livePoseRegistry.local.sittingBenchId = bench.id;
+    livePoseRegistry.local.sittingYaw = seatYaw;
+
+    set({
+      sittingBenchId: bench.id,
+      sittingYaw: seatYaw,
+      sittingStartedAt: now,
+      viewMode: 'third',
+      focusedFrameIdx: null,
+      helpModalOpen: false,
+      chapterDrawerOpen: false,
+    });
+
+    if (
+      partnerOnline &&
+      (handHoldState === 'connected' || (partnerDistance !== null && partnerDistance < 4.5))
+    ) {
+      realtimeMgr?.sendEvent('sit_bench', { benchId: bench.id, seatYaw });
+    }
+  },
+
+  standFromBench: (fromRemote = false) => {
+    const { sittingBenchId, partnerOnline, handHoldState } = get();
+    if (!sittingBenchId) return;
+    const partnerSameBench =
+      livePoseRegistry.remote?.sittingBenchId === sittingBenchId || handHoldState === 'connected';
+
+    livePoseRegistry.local.sittingBenchId = null;
+    set({ sittingBenchId: null, sittingStartedAt: 0 });
+
+    if (!fromRemote && partnerOnline && partnerSameBench) {
+      realtimeMgr?.sendEvent('stand_bench', { benchId: sittingBenchId });
+    }
+  },
 
   teleportToPartner: () => {
     const remote = livePoseRegistry.remote;
@@ -725,6 +819,8 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
         focusedFrameIdx,
         isHoldingHands: handHoldState === 'connected',
         isLeading: pose.isLeading,
+        sittingBenchId: pose.sittingBenchId ?? get().sittingBenchId,
+        sittingYaw: pose.sittingYaw ?? get().sittingYaw,
         partnerRole: activeRole === 'dapa' ? 'najemy' : 'dapa',
         updatedAt: Date.now(),
       },
@@ -811,7 +907,10 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   },
 
   teleportTo: (position, lookAt) => {
+    livePoseRegistry.local.sittingBenchId = null;
     set({
+      sittingBenchId: null,
+      sittingStartedAt: 0,
       focusedFrameIdx: null,
       isGuidedTour: false,
       chapterDrawerOpen: false,

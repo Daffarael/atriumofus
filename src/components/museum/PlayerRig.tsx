@@ -4,10 +4,10 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useKeyboardControls } from '../../hooks/useKeyboardControls';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
 import { livePoseRegistry } from '../../lib/livePoseRegistry';
-import type { MuseumLayout } from '../../types/museum';
+import type { MuseumLayout, PlacedBench } from '../../types/museum';
 
 const EYE_HEIGHT = 1.50;
-const PLAYER_RADIUS = 0.42;
+const PLAYER_RADIUS = 0.21;
 const WALK_SPEED = 3.5;
 const SPRINT_SPEED = 5.4;
 const LOOK_YAW_SPEED = 2.3;
@@ -24,6 +24,15 @@ function isColliding(
 ): boolean {
   for (const c of layout.colliders) {
     if (cameraOnly && c.blocksCamera === false) continue;
+    if (c.circle) {
+      const dx = x - c.circle.x;
+      const dz = z - c.circle.z;
+      const rSum = c.circle.radius + radius;
+      if (dx * dx + dz * dz < rSum * rSum) {
+        return true;
+      }
+      continue;
+    }
     if (
       x + radius > c.minX &&
       x - radius < c.maxX &&
@@ -55,7 +64,12 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   const activeRole = useMuseumStore((s) => s.activeRole);
   const controlMode = useMuseumStore((s) => s.controlMode);
   const viewMode = useMuseumStore((s) => s.viewMode);
+  const partnerOnline = useMuseumStore((s) => s.partnerOnline);
   const handHoldState = useMuseumStore((s) => s.handHoldState);
+  const sittingBenchId = useMuseumStore((s) => s.sittingBenchId);
+  const sittingYaw = useMuseumStore((s) => s.sittingYaw);
+  const sittingStartedAt = useMuseumStore((s) => s.sittingStartedAt);
+  const standFromBench = useMuseumStore((s) => s.standFromBench);
   const focusedFrameIdx = useMuseumStore((s) => s.focusedFrameIdx);
   const isGuidedTour = useMuseumStore((s) => s.isGuidedTour);
   const letterModalOpen = useMuseumStore((s) => s.letterModalOpen);
@@ -94,6 +108,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   const pairPullRef = useRef(0);
   const armStyleBlendRef = useRef(0);
   const connectStartLocalRef = useRef({ x: 0, z: 0, yaw: 0 });
+  const wasSittingBenchRef = useRef<PlacedBench | null>(null);
+  const lastSittingYawRef = useRef(0);
 
   const euler = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
   const targetFocusPos = useMemo(() => new THREE.Vector3(), []);
@@ -116,6 +132,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
   useEffect(() => {
     if (!teleportCommand || teleportCommand.nonce === lastNonceRef.current) return;
     lastNonceRef.current = teleportCommand.nonce;
+    wasSittingBenchRef.current = null;
 
     standPos.current.set(...teleportCommand.position);
     const dx = teleportCommand.lookAt[0] - teleportCommand.position[0];
@@ -149,6 +166,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         walkingSpeed: 0,
         isHoldingHands: holding,
         isLeading: leading,
+        sittingBenchId: st.sittingBenchId,
+        sittingYaw: st.sittingYaw,
         updatedAt: Date.now(),
       };
       publishLocalPose(
@@ -160,6 +179,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           isMoving: false,
           walkingSpeed: 0,
           isLeading: leading,
+          sittingBenchId: st.sittingBenchId,
+          sittingYaw: st.sittingYaw,
         },
         force
       );
@@ -270,6 +291,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         walkingSpeed: 0,
         isHoldingHands: holding,
         isLeading: leading,
+        sittingBenchId,
+        sittingYaw,
         updatedAt: Date.now(),
       };
       if (hasEntered && elapsed - lastPoseHeartbeatRef.current > interval) {
@@ -282,6 +305,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
           isMoving: false,
           walkingSpeed: 0,
           isLeading: leading,
+          sittingBenchId,
+          sittingYaw,
         });
       }
     };
@@ -381,7 +406,93 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
 
     const isConnected = handHoldState === 'connected' && Boolean(remote) && Boolean(activeRole);
 
-    if (!isConnected) {
+    let activeBench = sittingBenchId
+      ? layout.benches.find((b) => b.id === sittingBenchId) || null
+      : null;
+
+    if (activeBench && canWalkFree && mag > 0.16 && Date.now() - sittingStartedAt > 380) {
+      standFromBench(false);
+      activeBench = null;
+    }
+
+    if (!activeBench && wasSittingBenchRef.current) {
+      const prevBench = wasSittingBenchRef.current;
+      const exitYaw = lastSittingYawRef.current;
+      wasSittingBenchRef.current = null;
+      const eFwdX = -Math.sin(exitYaw);
+      const eFwdZ = -Math.cos(exitYaw);
+      const eRightX = Math.cos(exitYaw);
+      const eRightZ = -Math.sin(exitYaw);
+      const sideLat = partnerOnline && activeRole ? (activeRole === 'dapa' ? -0.24 : 0.24) : 0;
+      const stepOutX = prevBench.position[0] + eFwdX * 0.62 + eRightX * sideLat;
+      const stepOutZ = prevBench.position[2] + eFwdZ * 0.62 + eRightZ * sideLat;
+      if (!isColliding(stepOutX, stepOutZ, layout)) {
+        standPos.current.x = stepOutX;
+        standPos.current.z = stepOutZ;
+      }
+      avatarYawRef.current = exitYaw;
+    }
+
+    if (activeBench) {
+      if (!wasSittingBenchRef.current || wasSittingBenchRef.current.id !== activeBench.id) {
+        wasSittingBenchRef.current = activeBench;
+        lastSittingYawRef.current = sittingYaw;
+        yawRef.current = sittingYaw + Math.PI;
+        pitchRef.current = -0.10;
+      }
+      lastSittingYawRef.current = sittingYaw;
+
+      const sFwdX = -Math.sin(sittingYaw);
+      const sFwdZ = -Math.cos(sittingYaw);
+      const sRightX = Math.cos(sittingYaw);
+      const sRightZ = -Math.sin(sittingYaw);
+
+      const partnerSeatedHere =
+        partnerOnline &&
+        Boolean(remote) &&
+        (remote?.sittingBenchId === activeBench.id || handHoldState === 'connected');
+      const mySideSign = activeRole === 'dapa' ? -1 : 1;
+      const seatLat = partnerSeatedHere ? 0.165 * mySideSign : 0;
+
+      standPos.current.set(
+        activeBench.position[0] + sRightX * seatLat + sFwdX * 0.04,
+        EYE_HEIGHT,
+        activeBench.position[2] + sRightZ * seatLat + sFwdZ * 0.04
+      );
+      avatarYawRef.current = sittingYaw;
+      isMoving = false;
+      walkingSpeed = 0;
+      headBobRef.current = 0;
+      livePoseRegistry.handMeetActive = false;
+
+      if (partnerSeatedHere && remote) {
+        const remX = activeBench.position[0] - sRightX * seatLat + sFwdX * 0.04;
+        const remZ = activeBench.position[2] - sRightZ * seatLat + sFwdZ * 0.04;
+        livePoseRegistry.lockedRemote = {
+          x: remX,
+          y: 0,
+          z: remZ,
+          yaw: sittingYaw,
+          isMoving: false,
+          walkingSpeed: 0,
+          isHoldingHands: isConnected,
+          isLeading: false,
+          sittingBenchId: activeBench.id,
+          sittingYaw,
+          updatedAt: Date.now(),
+        };
+        livePoseRegistry.renderedRemote = { x: remX, z: remZ, yaw: sittingYaw };
+        livePoseRegistry.handLocked = true;
+      } else {
+        livePoseRegistry.lockedRemote = null;
+        livePoseRegistry.handLocked = false;
+      }
+      livePoseRegistry.renderedLocal = {
+        x: standPos.current.x,
+        z: standPos.current.z,
+        yaw: sittingYaw,
+      };
+    } else if (!isConnected) {
       wasConnectedRef.current = false;
       pairPullRef.current = 0;
       armStyleBlendRef.current = 0;
@@ -483,23 +594,23 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
             standPos.current.x + pOffX,
             standPos.current.z + pOffZ,
             layout,
-            0.26
+            0.19
           );
 
           const nextX = standPos.current.x + stepX;
           if (
-            !isColliding(nextX, standPos.current.z, layout, 0.28) &&
+            !isColliding(nextX, standPos.current.z, layout, 0.2) &&
             (partnerAlreadyBlocked ||
-              !isColliding(nextX + pOffX, standPos.current.z + pOffZ, layout, 0.26))
+              !isColliding(nextX + pOffX, standPos.current.z + pOffZ, layout, 0.19))
           ) {
             standPos.current.x = nextX;
           }
 
           const nextZ = standPos.current.z + stepZ;
           if (
-            !isColliding(standPos.current.x, nextZ, layout, 0.28) &&
+            !isColliding(standPos.current.x, nextZ, layout, 0.2) &&
             (partnerAlreadyBlocked ||
-              !isColliding(standPos.current.x + pOffX, nextZ + pOffZ, layout, 0.26))
+              !isColliding(standPos.current.x + pOffX, nextZ + pOffZ, layout, 0.19))
           ) {
             standPos.current.z = nextZ;
           }
@@ -663,19 +774,21 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       const camFwdZ = -Math.cos(yawRef.current) * cosP;
 
       const partnerCamPos = livePoseRegistry.lockedRemote || remote;
-      // Saat berpegangan tangan, bingkai titik tengah pasangan sehingga kedua tubuh & genggaman tangan terlihat utuh
-      const focusCenterX =
-        isConnected && partnerCamPos
+      // Saat duduk di bangku atau berpegangan tangan, bingkai titik tengah pasangan
+      const focusCenterX = activeBench
+        ? activeBench.position[0]
+        : isConnected && partnerCamPos
           ? (standPos.current.x + partnerCamPos.x) * 0.5
           : standPos.current.x + rightX * 0.16;
-      const focusCenterZ =
-        isConnected && partnerCamPos
+      const focusCenterZ = activeBench
+        ? activeBench.position[2]
+        : isConnected && partnerCamPos
           ? (standPos.current.z + partnerCamPos.z) * 0.5
           : standPos.current.z + rightZ * 0.16;
 
-      pivotVec.set(focusCenterX, isConnected ? 1.02 : 1.08, focusCenterZ);
+      pivotVec.set(focusCenterX, activeBench ? 0.88 : isConnected ? 1.02 : 1.08, focusCenterZ);
 
-      const camDist = isConnected ? 2.75 : 2.3;
+      const camDist = activeBench ? 2.25 : isConnected ? 2.75 : 2.3;
       desiredCamVec.set(
         pivotVec.x - camFwdX * camDist,
         THREE.MathUtils.clamp(pivotVec.y - camFwdY * camDist + 0.34, 0.25, 4.35),
@@ -716,6 +829,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
     }
 
     // 4. Perbarui pose lokal & broadcast real-time
+    const activeSeatId = activeBench ? activeBench.id : null;
     livePoseRegistry.local = {
       x: standPos.current.x,
       y: 0,
@@ -725,6 +839,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       walkingSpeed,
       isHoldingHands: isConnected,
       isLeading,
+      sittingBenchId: activeSeatId,
+      sittingYaw,
       updatedAt: Date.now(),
     };
 
@@ -742,6 +858,8 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         isMoving,
         walkingSpeed,
         isLeading,
+        sittingBenchId: activeSeatId,
+        sittingYaw,
       });
     }
 

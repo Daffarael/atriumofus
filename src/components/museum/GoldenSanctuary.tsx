@@ -10,7 +10,7 @@ import {
   WALL_THICKNESS,
 } from '../../lib/museumLayoutGenerator';
 import type { Memory, MuseumLayout, MuseumSettings } from '../../types/museum';
-import { NormalizedGltfModel } from './AtriumDecor';
+import { CoupleBench, NormalizedGltfModel } from './AtriumDecor';
 
 /**
  * Ruang Akhir ("The Golden Sanctuary"):
@@ -190,21 +190,14 @@ export function GoldenSanctuary({
           position={[0, 0.565, 0]}
           onlyNodeSuffix="_b"
         />
-
-        {/* Sepasang Ottoman untuk duduk santai di kiri & kanan */}
-        <NormalizedGltfModel
-          url="/models/ottoman_01/Ottoman_01_1k.gltf"
-          targetHeight={0.46}
-          position={[-2.65, 0, 0]}
-          rotationY={Math.PI / 2}
-        />
-        <NormalizedGltfModel
-          url="/models/ottoman_01/Ottoman_01_1k.gltf"
-          targetHeight={0.46}
-          position={[2.65, 0, 0]}
-          rotationY={-Math.PI / 2}
-        />
       </group>
+
+      {/* Bangku Berdua Interaktif dengan Sandaran di Golden Sanctuary */}
+      {layout.benches
+        .filter((b) => b.id.startsWith('bench-sanctuary-'))
+        .map((bench) => (
+          <CoupleBench key={bench.id} bench={bench} />
+        ))}
 
       {/* Tanaman sudut Sanctuary */}
       <NormalizedGltfModel

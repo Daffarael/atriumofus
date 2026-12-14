@@ -9,6 +9,8 @@ export interface LiveAvatarPose {
   walkingSpeed: number;
   isHoldingHands: boolean;
   isLeading: boolean;
+  sittingBenchId?: string | null;
+  sittingYaw?: number;
   updatedAt: number;
 }
 
@@ -26,6 +28,8 @@ export const livePoseRegistry = {
     walkingSpeed: 0,
     isHoldingHands: false,
     isLeading: false,
+    sittingBenchId: null,
+    sittingYaw: 0,
     updatedAt: 0,
   } as LiveAvatarPose,
 

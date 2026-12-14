@@ -31,6 +31,8 @@ export interface PartnerPresenceState {
   focusedFrameIdx: number | null;
   isHoldingHands: boolean;
   isLeading?: boolean;
+  sittingBenchId?: string | null;
+  sittingYaw?: number;
   partnerRole: CoupleRole | null;
   updatedAt: number;
 }
@@ -128,12 +130,20 @@ export interface ArchwayPlacement {
   isMainEntrance?: boolean;
 }
 
+export interface PlacedBench {
+  id: string;
+  position: [number, number, number];
+  rotationY: number;
+  hasBackrest?: boolean;
+}
+
 export interface WallCollider {
   minX: number;
   maxX: number;
   minZ: number;
   maxZ: number;
   blocksCamera?: boolean;
+  circle?: { x: number; z: number; radius: number };
 }
 
 export interface MuseumLayout {
@@ -142,6 +152,7 @@ export interface MuseumLayout {
   bays: CorridorBay[];
   archways: ArchwayPlacement[];
   frames: PlacedFrame[];
+  benches: PlacedBench[];
   corridorEndZ: number;
   sanctuaryCenterZ: number;
   sanctuaryZEnd: number;

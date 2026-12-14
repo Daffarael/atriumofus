@@ -19,6 +19,7 @@ export function AvatarPresenceLayer() {
   const viewMode = useMuseumStore((s) => s.viewMode);
   const focusedFrameIdx = useMuseumStore((s) => s.focusedFrameIdx);
   const handHoldState = useMuseumStore((s) => s.handHoldState);
+  const sittingBenchId = useMuseumStore((s) => s.sittingBenchId);
   const releaseCloudNotice = useMuseumStore((s) => s.releaseCloudNotice);
 
   const requestPartnerSync = useMuseumStore((s) => s.requestPartnerSync);
@@ -36,7 +37,7 @@ export function AvatarPresenceLayer() {
   const showSelfAvatar = hasEntered && viewMode === 'third' && focusedFrameIdx === null;
 
   useFrame(() => {
-    if (!hasEntered || !partnerOnline || !isHolding) {
+    if (!hasEntered || !partnerOnline || (!isHolding && !sittingBenchId)) {
       livePoseRegistry.handMeetActive = false;
       livePoseRegistry.handLocked = false;
       livePoseRegistry.lockedRemote = null;
@@ -70,7 +71,7 @@ export function AvatarPresenceLayer() {
           isLocalPlayer={false}
           visible={focusedFrameIdx === null}
           poseSource={() =>
-            isHolding && livePoseRegistry.lockedRemote
+            (isHolding || Boolean(sittingBenchId)) && livePoseRegistry.lockedRemote
               ? livePoseRegistry.lockedRemote
               : livePoseRegistry.remote
           }
