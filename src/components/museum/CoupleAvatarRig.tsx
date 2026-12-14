@@ -166,6 +166,8 @@ interface SeatPose {
   nhy: number;
   nhx: number;
   nsx: number;
+  ns1x: number;
+  ds1x: number;
   dh: number;
   ds: number;
   ds1: number;
@@ -191,6 +193,8 @@ const SEAT_REST: SeatPose = {
   nhy: 0.11,
   nhx: -0.037,
   nsx: 0,
+  ns1x: 0,
+  ds1x: 0,
   dh: 0,
   ds: -0.002,
   ds1: -0.013,
@@ -215,6 +219,8 @@ const SEAT_DAPA_KISS: SeatPose = {
   nhy: 0.056,
   nhx: -0.25,
   nsx: 0,
+  ns1x: 0,
+  ds1x: 0,
   dh: 0,
   ds: 0.05,
   ds1: 0,
@@ -227,18 +233,20 @@ const SEAT_DAPA_KISS: SeatPose = {
   dsx: 0.09,
 };
 
-// Najemy naik mendekat mencium pipi kanan Dapa, sementara Dapa tetap diam tenang (sama persis dengan SEAT_REST)
+// Najemy meluruskan punggung & mendekat lembut ke pipi kanan Dapa tanpa mengangkat pinggul/paha dari bangku; Dapa tetap diam tenang
 const SEAT_NAJEMY_KISS: SeatPose = {
   nh: -0.18,
-  ns: -0.21,
-  ns1: -0.095,
-  ns2: 0.09,
-  nn: 0.21,
-  nny: 0.58,
-  nhz: 0.17,
-  nhy: 0.58,
-  nhx: -0.21,
-  nsx: -0.044,
+  ns: -0.22,
+  ns1: -0.171,
+  ns2: 0.046,
+  nn: 0.18,
+  nny: 0.65,
+  nhz: 0.169,
+  nhy: 0.65,
+  nhx: -0.38,
+  nsx: -0.029,
+  ns1x: -0.08,
+  ds1x: 0,
   dh: SEAT_REST.dh,
   ds: SEAT_REST.ds,
   ds1: SEAT_REST.ds1,
@@ -438,6 +446,7 @@ export function CoupleAvatarRig({
 
     for (const rb of allResetBones) {
       rb.userData.restQuat = rb.quaternion.clone();
+      rb.userData.restPos = rb.position.clone();
     }
 
     return {
@@ -511,6 +520,9 @@ export function CoupleAvatarRig({
     for (const rb of bones.allResetBones) {
       if (rb.userData.restQuat) {
         rb.quaternion.copy(rb.userData.restQuat as THREE.Quaternion);
+      }
+      if (rb.userData.restPos) {
+        rb.position.copy(rb.userData.restPos as THREE.Vector3);
       }
     }
 
@@ -594,17 +606,9 @@ export function CoupleAvatarRig({
       currentYawRef.current += diff * lerpAlpha;
     }
 
-    const baseYaw = currentYawRef.current - Math.PI;
     const nkFactor = !isDapa ? najemyCheekKissEnv * leanBlendRef.current : 0;
-    const extraRight = nkFactor * -0.056;
-    const extraFwd = nkFactor * -0.044;
-    const extraLift = nkFactor * 0.066;
 
-    rootGroupRef.current.position.set(
-      currentPosRef.current.x + Math.cos(baseYaw) * extraRight + -Math.sin(baseYaw) * extraFwd,
-      sitYDrop + extraLift,
-      currentPosRef.current.z + -Math.sin(baseYaw) * extraRight + -Math.cos(baseYaw) * extraFwd
-    );
+    rootGroupRef.current.position.set(currentPosRef.current.x, sitYDrop, currentPosRef.current.z);
     rootGroupRef.current.rotation.y = currentYawRef.current;
     rootGroupRef.current.updateMatrixWorld(true);
 
@@ -694,9 +698,9 @@ export function CoupleAvatarRig({
         return (base + (kissSet[key] - base) * kissEnv) * l;
       };
 
-      // Kaki simetris natural: saat Najemy bangkit tipis mencium pipi Dapa, lutut ikut menyesuaikan agar sepatu tetap menapak lantai
-      const thighFlex = isDapa ? 1.46 : 1.56 - 0.16 * nkFactor;
-      const kneeFlex = isDapa ? -1.44 : -1.52 + 0.16 * nkFactor;
+      // Kaki tetap menapak solid di bangku & lantai (tidak naik saat cium pipi)
+      const thighFlex = isDapa ? 1.46 : 1.56;
+      const kneeFlex = isDapa ? -1.44 : -1.52;
       const legSplay = isDapa ? 0.06 : -0.028;
       const hipTilt = sp('h');
       if (bones.hips) bones.hips.rotateZ(hipTilt);
@@ -719,13 +723,19 @@ export function CoupleAvatarRig({
         if (!isDapa) bones.rightLeg.rotateZ(0.03 * s);
       }
 
-      // Punggung bersandar sungguhan: pinggul, tulang belakang, leher & kepala semuanya condong ke pasangan
+      // Punggung bersandar & tegap natural: hanya tubuh atas Najemy yang menegak meraih pipi Dapa (pinggul tetap di bangku)
+      if (nkFactor > 0.002) {
+        const stretchY = 0.015 * nkFactor;
+        for (const sb of [bones.spine, bones.spine1, bones.spine2, bones.neck]) {
+          if (sb) sb.position.y += stretchY;
+        }
+      }
       if (bones.spine) {
         bones.spine.rotateX(-0.05 * s + sp('sx'));
         bones.spine.rotateZ(sp('s'));
       }
       if (bones.spine1) {
-        bones.spine1.rotateX(-0.04 * s);
+        bones.spine1.rotateX(-0.04 * s + sp('s1x'));
         bones.spine1.rotateZ(sp('s1'));
       }
       if (bones.spine2) bones.spine2.rotateZ(sp('s2'));
