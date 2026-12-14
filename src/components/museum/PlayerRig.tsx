@@ -616,7 +616,7 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
 
         livePoseRegistry.handMeetPoint.set(
           midX - sRightX * 0.026 + sFwdX * (0.022 + sway),
-          0.856 + Math.abs(sway) * 0.08,
+          0.862 + Math.abs(sway) * 0.08,
           midZ - sRightZ * 0.026 + sFwdZ * (0.022 + sway)
         );
         livePoseRegistry.handMeetYaw = sharedYaw;

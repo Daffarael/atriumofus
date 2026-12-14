@@ -230,7 +230,8 @@ export function CoupleAvatarRig({
     const box = new THREE.Box3().setFromObject(cloned);
     const size = new THREE.Vector3();
     box.getSize(size);
-    const desiredHeight = 1.61;
+    // Kompensasi selisih postur idle (~0.8 cm) sehingga tinggi berdiri aktual Dapa 162 cm (+1 cm dari Najemy 161 cm)
+    const desiredHeight = role === 'dapa' ? 1.628 : 1.61;
     const scale = desiredHeight / Math.max(0.5, size.y);
     cloned.scale.setScalar(scale);
 
