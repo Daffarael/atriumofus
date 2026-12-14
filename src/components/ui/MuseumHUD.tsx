@@ -14,6 +14,8 @@ const KEYBOARD_GUIDE: Array<{ keys: string; desc: string }> = [
   { keys: 'V', desc: 'Kamera 1st / 3rd' },
   { keys: 'H / 2x H', desc: 'Genggam tangan / lengan' },
   { keys: 'Klik Bangku / E', desc: 'Duduk & bersandar' },
+  { keys: 'J', desc: 'Pijit tangan (Dapa)' },
+  { keys: 'K', desc: 'Cium kening / pipi' },
   { keys: 'G', desc: 'Samperin pasangan' },
   { keys: 'B', desc: 'Peta Bab' },
   { keys: 'L', desc: 'Surat & Tamu' },
@@ -176,6 +178,18 @@ export function MuseumHUD() {
           }
           break;
         }
+        case 'KeyJ':
+          if (st.sittingBenchId) {
+            e.preventDefault();
+            st.triggerSeatAction('massage');
+          }
+          break;
+        case 'KeyK':
+          if (st.sittingBenchId) {
+            e.preventDefault();
+            st.triggerSeatAction('kiss');
+          }
+          break;
         case 'KeyG':
           if (st.partnerOnline) {
             e.preventDefault();

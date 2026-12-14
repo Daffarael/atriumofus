@@ -4,6 +4,7 @@ import { Html, useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { livePoseRegistry, type LiveAvatarPose } from '../../lib/livePoseRegistry';
+import { SEAT_KISS_DURATION_MS, useMuseumStore } from '../../hooks/useMuseumStore';
 import type { CoupleRole } from '../../types/museum';
 
 interface CoupleAvatarRigProps {
@@ -154,6 +155,96 @@ function solveTwoBoneElbowWorld(
     .addScaledVector(bendTmp, len1 * sinA);
 }
 
+interface SeatPose {
+  nh: number;
+  ns: number;
+  ns1: number;
+  ns2: number;
+  nn: number;
+  nny: number;
+  nhz: number;
+  nhy: number;
+  nhx: number;
+  dh: number;
+  ds: number;
+  ds1: number;
+  ds2: number;
+  dn: number;
+  dny: number;
+  dhz: number;
+  dhy: number;
+  dhx: number;
+}
+
+// Sudut sendi hasil pencocokan langsung ke rangka 3D (n = Najemy, d = Dapa).
+// h = pinggul, s/s1/s2 = tulang belakang, n = leher, h(z/y/x) = kepala (z miring, y menoleh, x mendongak/menunduk)
+const SEAT_REST: SeatPose = {
+  nh: -0.127,
+  ns: -0.163,
+  ns1: -0.127,
+  ns2: -0.098,
+  nn: -0.06,
+  nny: 0.1,
+  nhz: -0.033,
+  nhy: 0.12,
+  nhx: -0.043,
+  dh: -0.034,
+  ds: -0.019,
+  ds1: -0.027,
+  ds2: 0,
+  dn: 0,
+  dny: -0.12,
+  dhz: -0.001,
+  dhy: -0.12,
+  dhx: 0.03,
+};
+
+// Dapa menunduk mencium kening Najemy (Najemy sedikit mendongak)
+const SEAT_DAPA_KISS: SeatPose = {
+  nh: -0.127,
+  ns: -0.163,
+  ns1: -0.127,
+  ns2: -0.098,
+  nn: -0.06,
+  nny: 0,
+  nhz: -0.336,
+  nhy: 0.055,
+  nhx: -0.365,
+  dh: 0.054,
+  ds: -0.012,
+  ds1: -0.15,
+  ds2: -0.1,
+  dn: 0.234,
+  dny: -0.4,
+  dhz: -0.2,
+  dhy: -0.45,
+  dhx: 0.259,
+};
+
+// Najemy menegakkan badan dan mencium pipi Dapa (Dapa ikut condong menyambut)
+const SEAT_NAJEMY_KISS: SeatPose = {
+  nh: -0.2,
+  ns: -0.241,
+  ns1: 0.1,
+  ns2: 0.2,
+  nn: 0.3,
+  nny: 0.5,
+  nhz: -0.172,
+  nhy: 0.55,
+  nhx: -0.35,
+  dh: 0.12,
+  ds: -0.019,
+  ds1: 0.2,
+  ds2: 0,
+  dn: 0.097,
+  dny: -0.08,
+  dhz: -0.25,
+  dhy: 0.016,
+  dhx: 0,
+};
+
+const AXIS_Z = new THREE.Vector3(0, 0, 1);
+
 /**
  * Avatar Manusia 3D Realistis:
  * - Memuat model GLB + animasi skeletal Idle & Walk halus.
@@ -189,6 +280,14 @@ export function CoupleAvatarRig({
   const claspBlendRef = useRef(0);
   const sitBlendRef = useRef(0);
   const leanBlendRef = useRef(0);
+  const massageBlendRef = useRef(0);
+  const massageClockRef = useRef(0);
+
+  const vEmbrace = useMemo(() => new THREE.Vector3(), []);
+  const vMassage = useMemo(() => new THREE.Vector3(), []);
+  const vFing2 = useMemo(() => new THREE.Vector3(), []);
+  const vPalm2 = useMemo(() => new THREE.Vector3(), []);
+  const vPole2 = useMemo(() => new THREE.Vector3(), []);
 
   const vA = useMemo(() => new THREE.Vector3(), []);
   const vB = useMemo(() => new THREE.Vector3(), []);
@@ -397,6 +496,7 @@ export function CoupleAvatarRig({
       claspBlendRef.current = 0;
       sitBlendRef.current = 0;
       leanBlendRef.current = 0;
+      massageBlendRef.current = 0;
       rootGroupRef.current.visible = false;
       animSetup.mixer.update(dt);
       return;
@@ -518,18 +618,54 @@ export function CoupleAvatarRig({
           tb.quaternion.slerp(tb.userData.restQuat as THREE.Quaternion, s * 0.95);
         }
       }
+      if (bones.hips && bones.hips.userData.restQuat) {
+        bones.hips.quaternion.slerp(bones.hips.userData.restQuat as THREE.Quaternion, s);
+      }
+
+      // Pose sandaran & ciuman: sudut dasar + blend ke pose ciuman (kening oleh Dapa / pipi oleh Najemy)
+      const seatAction = useMuseumStore.getState().seatAction;
+      let kissEnv = 0;
+      let kissSet = SEAT_DAPA_KISS;
+      if (isSittingTogether && seatAction?.kind === 'kiss') {
+        const kt = (Date.now() - seatAction.startedAt) / SEAT_KISS_DURATION_MS;
+        if (kt >= 0 && kt < 1) {
+          kissEnv = Math.min(
+            THREE.MathUtils.smoothstep(kt, 0, 0.3),
+            1 - THREE.MathUtils.smoothstep(kt, 0.72, 1)
+          );
+          kissSet = seatAction.by === 'dapa' ? SEAT_DAPA_KISS : SEAT_NAJEMY_KISS;
+        }
+      }
+      const pref = isDapa ? 'd' : 'n';
+      const sp = (suffix: string) => {
+        const key = (pref + suffix) as keyof SeatPose;
+        return (SEAT_REST[key] + (kissSet[key] - SEAT_REST[key]) * kissEnv) * l;
+      };
+
+      const massageTarget = isSittingTogether && seatAction?.kind === 'massage' ? 1 : 0;
+      massageBlendRef.current = THREE.MathUtils.lerp(
+        massageBlendRef.current,
+        massageTarget,
+        1 - Math.exp(-7 * dt)
+      );
+      const mb = massageBlendRef.current;
+      massageClockRef.current += dt * (0.4 + 0.6 * mb);
 
       // Kaki simetris natural: Najemy rapatkan lutut anggun condong ke Dapa, Dapa duduk santai rileks
       const thighFlex = isDapa ? 1.56 : 1.55;
       const kneeFlex = isDapa ? -1.52 : -1.51;
       const legSplay = isDapa ? 0.06 : -0.028;
+      const hipTilt = sp('h');
+      if (bones.hips) bones.hips.rotateZ(hipTilt);
       if (bones.leftUpLeg) {
         bones.leftUpLeg.rotateX(thighFlex * s);
         bones.leftUpLeg.rotateZ(legSplay * s);
+        bones.leftUpLeg.quaternion.premultiply(q1.setFromAxisAngle(AXIS_Z, -hipTilt));
       }
       if (bones.rightUpLeg) {
         bones.rightUpLeg.rotateX(thighFlex * s);
         bones.rightUpLeg.rotateZ(-legSplay * s);
+        bones.rightUpLeg.quaternion.premultiply(q1.setFromAxisAngle(AXIS_Z, -hipTilt));
       }
       if (bones.leftLeg) {
         bones.leftLeg.rotateX(kneeFlex * s);
@@ -540,42 +676,25 @@ export function CoupleAvatarRig({
         if (!isDapa) bones.rightLeg.rotateZ(0.03 * s);
       }
 
-      // Postur punggung rileks sedikit bersandar, lalu saling menoleh & bersandar mesra saat duduk berdua
-      if (bones.spine) bones.spine.rotateX(-0.05 * s);
-      if (bones.spine1) bones.spine1.rotateX(-0.04 * s);
-
-      if (l > 0.005) {
-        if (!isDapa) {
-          // Najemy bersandar lembut ke bahu/dada kanan Dapa sambil menoleh manis sedikit ke Dapa
-          if (bones.spine) {
-            bones.spine.rotateZ(-0.105 * l);
-            bones.spine.rotateY(0.06 * l);
-          }
-          if (bones.spine1) bones.spine1.rotateZ(-0.105 * l);
-          if (bones.spine2) bones.spine2.rotateZ(-0.08 * l);
-          if (bones.neck) {
-            bones.neck.rotateZ(-0.14 * l);
-            bones.neck.rotateY(0.15 * l);
-          }
-          if (bones.head) {
-            bones.head.rotateZ(-0.14 * l);
-            bones.head.rotateY(0.14 * l);
-            bones.head.rotateX(0.03 * l);
-          }
-        } else {
-          // Dapa condong santai dan menoleh penuh perhatian ke arah Najemy
-          if (bones.spine) bones.spine.rotateY(-0.07 * l);
-          if (bones.spine1) bones.spine1.rotateZ(0.03 * l);
-          if (bones.neck) {
-            bones.neck.rotateZ(0.06 * l);
-            bones.neck.rotateY(-0.22 * l);
-          }
-          if (bones.head) {
-            bones.head.rotateZ(0.07 * l);
-            bones.head.rotateY(-0.22 * l);
-            bones.head.rotateX(0.05 * l);
-          }
-        }
+      // Punggung bersandar sungguhan: pinggul, tulang belakang, leher & kepala semuanya condong ke pasangan
+      if (bones.spine) {
+        bones.spine.rotateX(-0.05 * s);
+        bones.spine.rotateZ(sp('s'));
+      }
+      if (bones.spine1) {
+        bones.spine1.rotateX(-0.04 * s);
+        bones.spine1.rotateZ(sp('s1'));
+      }
+      if (bones.spine2) bones.spine2.rotateZ(sp('s2'));
+      if (bones.neck) {
+        bones.neck.rotateZ(sp('n'));
+        bones.neck.rotateY(sp('ny'));
+      }
+      if (bones.head) {
+        const massageLookDown = isDapa ? 0.11 * mb * (1 - kissEnv) : 0;
+        bones.head.rotateZ(sp('hz'));
+        bones.head.rotateY(sp('hy'));
+        bones.head.rotateX(sp('hx') + massageLookDown);
       }
 
       rootGroupRef.current.updateMatrixWorld(true);
@@ -677,17 +796,44 @@ export function CoupleAvatarRig({
         const iLen2 = Math.max(0.18, vB.distanceTo(vC));
 
         if (isDapa && isSittingTogether && partnerPose) {
-          // Target di sisi atas-belakang bahu kanan Najemy
-          vWrist
-            .set(partnerPose.x, 0.945, partnerPose.z)
-            .addScaledVector(vRight, 0.095)
-            .addScaledVector(vFwd, -0.025);
+          // Rangkulan di bahu luar Najemy (mengikuti bahunya yang bersandar) <-> memijit tangan Najemy
+          const refsFresh = Date.now() - livePoseRegistry.najemySeatRefsAt < 300;
+          if (refsFresh) {
+            vEmbrace
+              .copy(livePoseRegistry.najemyRightShoulder)
+              .addScaledVector(vRight, 0.07)
+              .addScaledVector(vUp, 0.02)
+              .addScaledVector(vFwd, -0.03);
+            vMassage.copy(livePoseRegistry.najemyHand);
+          } else {
+            vEmbrace
+              .set(partnerPose.x, 0.945, partnerPose.z)
+              .addScaledVector(vRight, 0.095)
+              .addScaledVector(vFwd, -0.025);
+            vMassage
+              .set(partnerPose.x, 0.7, partnerPose.z)
+              .addScaledVector(vRight, -0.09)
+              .addScaledVector(vFwd, 0.12);
+          }
+          // Gerakan pijat: telapak Dapa tepat menutupi punggung tangan Najemy lalu mengusap lembut maju-mundur
+          const rubPhase = massageClockRef.current * 9.5;
+          vMassage
+            .addScaledVector(vUp, 0.032 + Math.sin(rubPhase * 0.5) * 0.004)
+            .addScaledVector(vRight, -0.005 + Math.cos(rubPhase) * 0.009)
+            .addScaledVector(vFwd, 0.007 + Math.sin(rubPhase) * 0.015);
+          vWrist.lerpVectors(vEmbrace, vMassage, mb);
+
           vPole
             .copy(vFwd)
             .multiplyScalar(-0.92)
             .addScaledVector(vUp, 0.22)
-            .addScaledVector(vRight, -0.28)
-            .normalize();
+            .addScaledVector(vRight, -0.28);
+          vPole2
+            .copy(vRight)
+            .multiplyScalar(-0.55)
+            .addScaledVector(vFwd, -0.55)
+            .addScaledVector(vUp, -0.5);
+          vPole.lerp(vPole2, mb).normalize();
           solveTwoBoneElbowWorld(vA, vWrist, iLen1, iLen2, vPole, vElbow, vDir, vDes);
 
           aimBoneTowardWorldPoint(
@@ -719,7 +865,7 @@ export function CoupleAvatarRig({
           );
           bones.foreArm.updateMatrixWorld(true);
 
-          // Jari Dapa menggantung lembut di bahu kanan Najemy
+          // Orientasi tangan: menggantung lembut di bahu Najemy <-> telapak menghadap ke bawah di atas tangan Najemy
           vFingY
             .copy(vFwd)
             .multiplyScalar(0.55)
@@ -730,6 +876,19 @@ export function CoupleAvatarRig({
             .copy(vRight)
             .multiplyScalar(-0.85)
             .addScaledVector(vFwd, -0.35);
+          vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
+
+          vFing2
+            .copy(vFwd)
+            .multiplyScalar(0.88)
+            .addScaledVector(vRight, 0.3)
+            .addScaledVector(vUp, -0.22)
+            .normalize();
+          vPalm2.copy(vUp).multiplyScalar(-1);
+          vPalm2.addScaledVector(vFing2, -vPalm2.dot(vFing2)).normalize();
+
+          vFingY.lerp(vFing2, mb).normalize();
+          vPalmZ.lerp(vPalm2, mb);
           vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
           orientBoneBasisWorld(
             bones.hand,
@@ -743,9 +902,11 @@ export function CoupleAvatarRig({
             q1,
             q2
           );
-          for (const b of bones.proximalBones) b.rotateX(0.24 * l);
-          for (const b of bones.middleBones) b.rotateX(0.32 * l);
-          for (const b of bones.distalBones) b.rotateX(0.24 * l);
+          const squeeze = Math.sin(rubPhase * 0.5) * 0.06 * mb;
+          for (const b of bones.proximalBones) b.rotateX((0.24 + (0.12 + squeeze) * mb) * l);
+          for (const b of bones.middleBones) b.rotateX((0.32 + (0.12 + squeeze) * mb) * l);
+          for (const b of bones.distalBones) b.rotateX((0.24 + (0.08 + squeeze) * mb) * l);
+          if (bones.thumb1) bones.thumb1.rotateZ(Math.sin(rubPhase) * 0.12 * mb);
         } else if (innerUpLeg && innerLeg) {
           innerUpLeg.getWorldPosition(vDir);
           innerLeg.getWorldPosition(vDes);
@@ -814,6 +975,14 @@ export function CoupleAvatarRig({
           for (const b of bones.middleBones) b.rotateX(0.18 * s);
           for (const b of bones.distalBones) b.rotateX(0.12 * s);
         }
+      }
+
+      // Simpan titik tubuh Najemy agar Dapa bisa merangkul bahunya & memijit tangannya tepat di posisi aslinya
+      if (!isDapa && bones.hand && bones.outerArm) {
+        rootGroupRef.current.updateMatrixWorld(true);
+        bones.hand.getWorldPosition(livePoseRegistry.najemyHand);
+        bones.outerArm.getWorldPosition(livePoseRegistry.najemyRightShoulder);
+        livePoseRegistry.najemySeatRefsAt = Date.now();
       }
       return;
     }

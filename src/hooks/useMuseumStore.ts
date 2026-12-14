@@ -21,6 +21,14 @@ import type {
   StorageMode,
 } from '../types/museum';
 
+export const SEAT_KISS_DURATION_MS = 3600;
+
+export interface SeatAction {
+  kind: 'massage' | 'kiss';
+  by: CoupleRole;
+  startedAt: number;
+}
+
 interface TeleportCommand {
   position: [number, number, number];
   lookAt: [number, number, number];
@@ -56,6 +64,7 @@ interface MuseumStoreState {
   sittingBenchId: string | null;
   sittingYaw: number;
   sittingStartedAt: number;
+  seatAction: SeatAction | null;
   watchTogetherBy: string | null;
   releaseCloudNotice: { text: string; speakerRole: CoupleRole; nonce: number } | null;
 
@@ -97,6 +106,7 @@ interface MuseumStoreState {
   declineOrReleaseHandHold: () => void;
   sitOnBench: (benchId: string) => void;
   standFromBench: (fromRemote?: boolean) => void;
+  triggerSeatAction: (kind: 'massage' | 'kiss') => void;
   clearReleaseCloudNotice: () => void;
   teleportToPartner: () => void;
   setPartnerDistance: (d: number | null) => void;
@@ -398,6 +408,16 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
         if (state.sittingBenchId && (!payload.benchId || payload.benchId === state.sittingBenchId)) {
           get().standFromBench(true);
         }
+      } else if (type === 'seat_action') {
+        if (state.sittingBenchId) {
+          if (payload.kind === 'massage_stop') {
+            if (state.seatAction?.kind === 'massage') set({ seatAction: null });
+          } else if (payload.kind === 'massage' || payload.kind === 'kiss') {
+            set({
+              seatAction: { kind: payload.kind, by: fromRole, startedAt: Date.now() },
+            });
+          }
+        }
       }
     },
   });
@@ -434,6 +454,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
   sittingBenchId: null,
   sittingYaw: 0,
   sittingStartedAt: 0,
+  seatAction: null,
   watchTogetherBy: null,
   releaseCloudNotice: null,
 
@@ -617,6 +638,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       handConnectedAt: 0,
       sittingBenchId: null,
       sittingStartedAt: 0,
+      seatAction: null,
       partnerOnline: false,
       partnerPoseReady: false,
       partnerDistance: null,
@@ -765,11 +787,40 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       livePoseRegistry.remote?.sittingBenchId === sittingBenchId || handHoldState === 'connected';
 
     livePoseRegistry.local.sittingBenchId = null;
-    set({ sittingBenchId: null, sittingStartedAt: 0 });
+    set({ sittingBenchId: null, sittingStartedAt: 0, seatAction: null });
 
     if (!fromRemote && partnerOnline && partnerSameBench) {
       realtimeMgr?.sendEvent('stand_bench', { benchId: sittingBenchId });
     }
+  },
+
+  triggerSeatAction: (kind) => {
+    const { sittingBenchId, activeRole, partnerOnline, seatAction } = get();
+    if (!sittingBenchId || !activeRole || !partnerOnline) return;
+    const remote = livePoseRegistry.remote;
+    const remoteSeatedHere =
+      remote?.sittingBenchId === sittingBenchId ||
+      livePoseRegistry.lockedRemote?.sittingBenchId === sittingBenchId;
+    if (!remoteSeatedHere) return;
+
+    if (kind === 'massage') {
+      // Pijat tangan hanya bisa dilakukan Dapa; tekan lagi untuk berhenti
+      if (activeRole !== 'dapa') return;
+      if (seatAction?.kind === 'massage') {
+        set({ seatAction: null });
+        realtimeMgr?.sendEvent('seat_action', { kind: 'massage_stop' });
+        return;
+      }
+      set({ seatAction: { kind: 'massage', by: activeRole, startedAt: Date.now() } });
+      realtimeMgr?.sendEvent('seat_action', { kind: 'massage' });
+      return;
+    }
+
+    if (seatAction?.kind === 'kiss' && Date.now() - seatAction.startedAt < SEAT_KISS_DURATION_MS) {
+      return;
+    }
+    set({ seatAction: { kind: 'kiss', by: activeRole, startedAt: Date.now() } });
+    realtimeMgr?.sendEvent('seat_action', { kind: 'kiss' });
   },
 
   teleportToPartner: () => {
@@ -911,6 +962,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     set({
       sittingBenchId: null,
       sittingStartedAt: 0,
+      seatAction: null,
       focusedFrameIdx: null,
       isGuidedTour: false,
       chapterDrawerOpen: false,

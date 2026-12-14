@@ -12,7 +12,8 @@ export type RealtimeEventType =
   | 'session_takeover'
   | 'sync_request'
   | 'sit_bench'
-  | 'stand_bench';
+  | 'stand_bench'
+  | 'seat_action';
 
 export interface RealtimeCallbacks {
   onPresenceChange: (occupied: Map<CoupleRole, { sessionId: string; displayName: string; chapterTitle: string }>) => void;
