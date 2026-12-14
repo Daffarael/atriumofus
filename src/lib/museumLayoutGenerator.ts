@@ -102,6 +102,21 @@ export function generateMuseumLayout(
     }
   );
 
+  // Bangku Berdua pembuka di Foyer kanan (langsung terlihat saat masuk museum)
+  benches.push({
+    id: 'bench-foyer-right',
+    position: [2.35, 0, 0.15],
+    rotationY: Math.PI / 2,
+    hasBackrest: true,
+  });
+  colliders.push({
+    minX: 2.04,
+    maxX: 2.66,
+    minZ: -0.62,
+    maxZ: 0.92,
+    blocksCamera: false,
+  });
+
   // Collider podium sambutan di Foyer tengah (0, 0, -0.6) pas ukuran alas 0.98m x 0.58m
   colliders.push({
     minX: -0.49,

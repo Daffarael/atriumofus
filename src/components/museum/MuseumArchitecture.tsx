@@ -490,9 +490,9 @@ export function MuseumArchitecture({
         </group>
       ))}
 
-      {/* Semua Bangku Berdua Interaktif di Lorong Galeri */}
+      {/* Semua Bangku Berdua Interaktif di Foyer & Lorong Galeri */}
       {layout.benches
-        .filter((b) => b.id.startsWith('bench-bay-'))
+        .filter((b) => !b.id.startsWith('bench-sanctuary-'))
         .map((bench) => (
           <CoupleBench key={bench.id} bench={bench} />
         ))}

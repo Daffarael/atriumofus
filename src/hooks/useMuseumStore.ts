@@ -752,7 +752,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
 
     if (
       partnerOnline &&
-      (handHoldState === 'connected' || (partnerDistance !== null && partnerDistance < 4.5))
+      (handHoldState === 'connected' || (partnerDistance !== null && partnerDistance < 6.5))
     ) {
       realtimeMgr?.sendEvent('sit_bench', { benchId: bench.id, seatYaw });
     }
