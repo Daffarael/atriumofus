@@ -423,7 +423,24 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
       headBobRef.current = THREE.MathUtils.lerp(headBobRef.current, 0, dt * 6);
     }
 
-    // 3. Perbarui posisi kamera: 1st-Person vs 3rd-Person
+    // Tali genggaman: selama bergandengan, jarak ke pasangan TIDAK boleh melebihi batas.
+    // Berlaku walau terhalang dinding/pagar, supaya tangan tidak pernah terlepas.
+    if (isConnected && remote) {
+      const ldx = standPos.current.x - remote.x;
+      const ldz = standPos.current.z - remote.z;
+      const ldist = Math.hypot(ldx, ldz);
+      const leashMax = mag > 0.01 ? 1.0 : 0.7;
+      if (ldist > 3) {
+        const sSign = activeRole === 'dapa' ? -1 : 1;
+        standPos.current.x = remote.x + Math.cos(remote.yaw) * 0.5 * sSign;
+        standPos.current.z = remote.z - Math.sin(remote.yaw) * 0.5 * sSign;
+        avatarYawRef.current = remote.yaw;
+      } else if (ldist > leashMax) {
+        const k = leashMax / ldist;
+        standPos.current.x = remote.x + ldx * k;
+        standPos.current.z = remote.z + ldz * k;
+      }
+    }
     if (viewMode === 'third') {
       const cosP = Math.cos(pitchRef.current);
       const camFwdX = -Math.sin(yawRef.current) * cosP;
