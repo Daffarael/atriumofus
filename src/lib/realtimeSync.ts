@@ -9,7 +9,8 @@ export type RealtimeEventType =
   | 'hand_release'
   | 'focus_memory'
   | 'close_memory'
-  | 'session_takeover';
+  | 'session_takeover'
+  | 'sync_request';
 
 export interface RealtimeCallbacks {
   onPresenceChange: (occupied: Map<CoupleRole, { sessionId: string; displayName: string; chapterTitle: string }>) => void;

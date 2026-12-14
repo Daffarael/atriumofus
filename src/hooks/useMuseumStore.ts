@@ -93,6 +93,7 @@ interface MuseumStoreState {
   clearReleaseCloudNotice: () => void;
   teleportToPartner: () => void;
   setPartnerDistance: (d: number | null) => void;
+  requestPartnerSync: () => void;
   publishLocalPose: (
     pose: {
       x: number;
@@ -250,6 +251,7 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
     onChannelReady: () => {
       const st = get();
       if (st.hasEntered && st.activeRole) {
+        realtimeMgr?.sendEvent('sync_request', {});
         const loc = livePoseRegistry.local;
         st.publishLocalPose(
           {
@@ -268,6 +270,25 @@ function ensureRealtimeManager(set: any, get: () => MuseumStoreState): MuseumRea
 
     onEvent: (fromRole: CoupleRole, type: RealtimeEventType, payload: Record<string, any>) => {
       const state = get();
+      if (type === 'sync_request') {
+        // Pasangan baru masuk dan menunggu posisi kita: balas langsung tanpa menunggu heartbeat
+        if (state.hasEntered && state.activeRole && fromRole !== state.activeRole) {
+          const loc = livePoseRegistry.local;
+          state.publishLocalPose(
+            {
+              x: loc.x,
+              y: loc.y,
+              z: loc.z,
+              yaw: loc.yaw,
+              isMoving: loc.isMoving,
+              walkingSpeed: loc.walkingSpeed,
+              isLeading: loc.isLeading,
+            },
+            true
+          );
+        }
+        return;
+      }
       if (type === 'session_takeover') {
         if (
           state.activeRole &&
@@ -516,6 +537,7 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
       },
       true
     );
+    realtimeMgr?.sendEvent('sync_request', {});
   },
 
   switchAccountGate: () => {
@@ -595,6 +617,10 @@ export const useMuseumStore = create<MuseumStoreState>((set, get) => ({
     if (get().partnerDistance !== partnerDistance) {
       set({ partnerDistance });
     }
+  },
+
+  requestPartnerSync: () => {
+    realtimeMgr?.sendEvent('sync_request', {});
   },
 
   publishLocalPose: (pose, force = false) => {

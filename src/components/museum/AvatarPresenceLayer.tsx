@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useMuseumStore } from '../../hooks/useMuseumStore';
@@ -30,6 +30,15 @@ export function AvatarPresenceLayer() {
   const releaseCloudNotice = useMuseumStore((s) => s.releaseCloudNotice);
 
   const meetTarget = useMemo(() => new THREE.Vector3(), []);
+  const requestPartnerSync = useMuseumStore((s) => s.requestPartnerSync);
+
+  // Selama pasangan sudah online tapi posenya belum diterima, minta kirim ulang tiap 0,5 detik
+  useEffect(() => {
+    if (!hasEntered || !partnerOnline || partnerPoseReady) return;
+    requestPartnerSync();
+    const id = window.setInterval(requestPartnerSync, 500);
+    return () => window.clearInterval(id);
+  }, [hasEntered, partnerOnline, partnerPoseReady, requestPartnerSync]);
 
   const isHolding = handHoldState === 'connected';
   const partnerRole = activeRole === 'dapa' ? 'najemy' : 'dapa';
