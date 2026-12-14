@@ -128,7 +128,7 @@ function solveTwoBoneElbowWorld(
   dirTmp.divideScalar(rawDist);
 
   const minReach = Math.abs(len1 - len2) + 0.02;
-  const maxReach = (len1 + len2) * 0.996;
+  const maxReach = (len1 + len2) * 0.997;
   const dist = THREE.MathUtils.clamp(rawDist, minReach, maxReach);
   if (rawDist > maxReach) {
     wristPos.copy(shoulderPos).addScaledVector(dirTmp, dist);
@@ -419,8 +419,8 @@ export function CoupleAvatarRig({
       const len1 = Math.max(0.18, vA.distanceTo(vB));
       const len2 = Math.max(0.18, vB.distanceTo(vC));
 
-      // Garis lengan lurus natural dari bahu langsung ke titik genggaman agar siku & pergelangan tidak membengkok
-      vPalm.copy(handTarget).addScaledVector(vUp, isDapa ? 0 : -0.012);
+      // Garis lengan lurus natural dari bahu langsung ke titik genggaman (tanpa siku/pergelangan membengkok)
+      vPalm.copy(handTarget).addScaledVector(vUp, isDapa ? 0 : -0.008);
       vFingY.subVectors(vPalm, vA).normalize();
 
       // Telapak tangan saling berhadapan rapat
@@ -428,30 +428,27 @@ export function CoupleAvatarRig({
         vPalmZ
           .copy(vFwd)
           .multiplyScalar(-0.99)
-          .addScaledVector(vUp, -0.08)
+          .addScaledVector(vUp, -0.06)
           .addScaledVector(vRight, 0.04);
       } else {
         vPalmZ
           .copy(vFwd)
           .multiplyScalar(0.99)
-          .addScaledVector(vUp, 0.08)
+          .addScaledVector(vUp, 0.06)
           .addScaledVector(vRight, -0.04);
       }
       vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
 
       // Jarak telapak mengikuti ketebalan mesh riil (~3.1 cm Dapa + ~2.2 cm Najemy) agar kulit menempel rapat tanpa tembus
       vPalm
-        .addScaledVector(vPalmZ, isDapa ? -0.03 : -0.028)
-        .addScaledVector(vRight, 0.022 * sideSign);
+        .addScaledVector(vPalmZ, isDapa ? -0.029 : -0.027)
+        .addScaledVector(vRight, 0.02 * sideSign);
 
       // Pergelangan tangan segaris lurus dengan lengan atas-bawah
-      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.048 : 0.044));
+      vWrist.copy(vPalm).addScaledVector(vFingY, -(isDapa ? 0.046 : 0.044));
 
-      vPole
-        .copy(vFwd)
-        .multiplyScalar(-0.98)
-        .addScaledVector(vRight, 0.12 * sideSign)
-        .normalize();
+      // Pole murni ke belakang agar siku tidak pernah melengkung ke samping
+      vPole.copy(vFwd).multiplyScalar(-1);
 
       solveTwoBoneElbowWorld(vA, vWrist, len1, len2, vPole, vElbow, vDir, vDes);
 
@@ -459,7 +456,7 @@ export function CoupleAvatarRig({
         bones.arm,
         bones.foreArm,
         vElbow,
-        0.96 * blend,
+        0.98 * blend,
         vA,
         vB,
         vDir,
@@ -469,27 +466,30 @@ export function CoupleAvatarRig({
         q3
       );
       bones.arm.updateMatrixWorld(true);
-      bones.foreArm.getWorldPosition(vB);
-      vDir.subVectors(vWrist, vB);
-      if (vDir.lengthSq() > 1e-6) {
-        vDir.normalize();
-        // Samakan sumbu pergelangan & telapak tangan lurus segaris (0 derajat patah) dengan lengan bawah
-        vFingY.copy(vDir);
-        vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
-        orientBoneBasisWorld(
-          bones.foreArm,
-          vDir,
-          vPalmZ,
-          0.96 * blend,
-          vBasisX,
-          vBasisY,
-          vBasisZ,
-          m4,
-          q1,
-          q2
-        );
-      }
+
+      // Arahkan lengan bawah tanpa memelintir manset siku jaket
+      aimBoneTowardWorldPoint(
+        bones.foreArm,
+        bones.hand,
+        vWrist,
+        0.99 * blend,
+        vA,
+        vB,
+        vDir,
+        vDes,
+        q1,
+        q2,
+        q3
+      );
       bones.foreArm.updateMatrixWorld(true);
+
+      bones.foreArm.getWorldPosition(vB);
+      bones.hand.getWorldPosition(vC);
+      vDir.subVectors(vC, vB);
+      if (vDir.lengthSq() > 1e-6) {
+        vFingY.copy(vDir).normalize();
+        vPalmZ.addScaledVector(vFingY, -vPalmZ.dot(vFingY)).normalize();
+      }
 
       // Putar orientasi telapak tangan lurus segaris dengan lengan bawah
       orientBoneBasisWorld(

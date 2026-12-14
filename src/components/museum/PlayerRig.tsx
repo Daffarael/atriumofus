@@ -611,13 +611,13 @@ export function PlayerRig({ layout }: { layout: MuseumLayout }) {
         const midZ = (standPos.current.z + lockedRem.z) * 0.5;
         const coupleWalking = isMoving || lockedRem.isMoving;
         const sway = coupleWalking
-          ? Math.sin(state.clock.elapsedTime * 6.8) * 0.028
-          : Math.sin(state.clock.elapsedTime * 1.4) * 0.004;
+          ? Math.sin(state.clock.elapsedTime * 6.8) * 0.024
+          : Math.sin(state.clock.elapsedTime * 1.4) * 0.003;
 
         livePoseRegistry.handMeetPoint.set(
-          midX - sRightX * 0.026 + sFwdX * (0.022 + sway),
-          0.862 + Math.abs(sway) * 0.08,
-          midZ - sRightZ * 0.026 + sFwdZ * (0.022 + sway)
+          midX + sRightX * 0.015 + sFwdX * (0.015 + sway),
+          0.822 + Math.abs(sway) * 0.04,
+          midZ + sRightZ * 0.015 + sFwdZ * (0.015 + sway)
         );
         livePoseRegistry.handMeetYaw = sharedYaw;
         livePoseRegistry.handMeetActive = true;
