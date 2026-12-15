@@ -361,14 +361,14 @@ export function CuratorStudio({ onBackToMuseum }: { onBackToMuseum: () => void }
                           )}
                         </div>
                         <div className="p-4">
-                          <div className="text-[11px] text-[#8a755f] truncate">
+                          <div className="text-[11px] text-[#8a755f] leading-snug">
                             {chap?.title || 'Tanpa Bab'}{mem.memory_date ? ` • ${mem.memory_date}` : ''}
                           </div>
-                          <h3 className="font-serif-editorial mt-1 text-xl font-semibold text-[#3b2d22] line-clamp-1">
+                          <h3 className="font-serif-editorial mt-1 text-xl font-semibold text-[#3b2d22] leading-snug">
                             {mem.title}
                           </h3>
                           {mem.description && (
-                            <p className="mt-1.5 text-xs leading-relaxed text-[#6f5d4b] line-clamp-3">
+                            <p className="mt-1.5 text-xs leading-relaxed text-[#6f5d4b] whitespace-pre-line">
                               {mem.description}
                             </p>
                           )}

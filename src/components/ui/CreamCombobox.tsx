@@ -51,7 +51,7 @@ export function CreamCombobox({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-2 rounded-xl border border-[#dfd2be] bg-white px-3.5 py-2 text-left text-xs sm:text-sm font-medium text-[#3b2d22] shadow-xs hover:border-[#b9966b] focus:border-[#8f673a] focus:outline-none transition"
       >
-        <span className={selected ? 'truncate text-[#3b2d22]' : 'truncate text-[#9c8a76]'}>
+        <span className={selected ? 'text-[#3b2d22] leading-snug' : 'text-[#9c8a76] leading-snug'}>
           {selected ? selected.label : placeholder}
         </span>
         <ChevronDown
@@ -79,7 +79,7 @@ export function CreamCombobox({
                     : 'text-[#473729] hover:bg-[#f9f4ec]'
                 }`}
               >
-                <span className="truncate">{opt.label}</span>
+                <span className="leading-snug">{opt.label}</span>
                 {isSelected && <Check className="size-3.5 shrink-0 text-[#8f673a]" />}
               </button>
             );

@@ -288,7 +288,7 @@ export function MuseumHUD() {
           onClick={() => setHelpModalOpen(false)}
         >
           <div
-            className="max-h-[90dvh] w-full max-w-lg flex flex-col rounded-3xl border border-[#e3d6c3] bg-[#fcf9f3] text-[#3b2d22] shadow-2xl overflow-hidden"
+            className="max-h-[90dvh] w-full max-w-2xl flex flex-col rounded-3xl border border-[#e3d6c3] bg-[#fcf9f3] text-[#3b2d22] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#eee4d5] bg-white px-6 py-4">
@@ -412,7 +412,7 @@ export function MuseumHUD() {
 
               {/* Musik Latar */}
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#ece2d2] bg-white px-4 py-2.5 text-xs">
-                <span className="truncate font-medium text-[#3b2d22]">{audioTitle}</span>
+                <span className="font-medium text-[#3b2d22] leading-snug">{audioTitle}</span>
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
@@ -433,14 +433,14 @@ export function MuseumHUD() {
 
               {/* Daftar Pintasan Keyboard Bersih */}
               <div className="border-t border-[#eee4d5] pt-4">
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-[11px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-xs">
                   {KEYBOARD_GUIDE.map((item) => (
                     <div
                       key={item.keys}
-                      className="flex items-center justify-between gap-2"
+                      className="flex items-center justify-between gap-3 py-0.5"
                     >
-                      <span className="truncate text-[#6f5d4b]">{item.desc}</span>
-                      <kbd className="shrink-0 rounded border border-[#e3d6c3] bg-white px-1.5 py-0.5 font-mono-plaque text-[10px] text-[#6e4c26]">
+                      <span className="text-[#5c4a39] leading-snug">{item.desc}</span>
+                      <kbd className="shrink-0 whitespace-nowrap rounded-md border border-[#e3d6c3] bg-white px-2 py-0.5 font-mono-plaque text-[11px] text-[#6e4c26]">
                         {item.keys}
                       </kbd>
                     </div>
@@ -509,9 +509,9 @@ export function MuseumHUD() {
                                 setChapterDrawerOpen(false);
                                 focusFrame(fIdx);
                               }}
-                              className="flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left text-xs text-[#5c4a39] hover:bg-[#f0e5d4] transition"
+                              className="flex w-full items-start justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-xs text-[#5c4a39] hover:bg-[#f0e5d4] transition"
                             >
-                              <span className="truncate">
+                              <span className="leading-snug">
                                 <span className="font-mono-plaque text-[#8f673a] mr-1.5">
                                   {String(f.globalIndex).padStart(2, '0')}
                                 </span>

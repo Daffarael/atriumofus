@@ -185,8 +185,8 @@ export function ChapterManager() {
                   </div>
                 ) : (
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-serif-editorial text-xl font-semibold text-[#3b2d22] truncate">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="font-serif-editorial text-xl font-semibold text-[#3b2d22] leading-snug">
                         {chap.title}
                       </h4>
                       <span className="shrink-0 rounded-full bg-[#f3eadc] px-2.5 py-0.5 text-[11px] font-medium text-[#7b572f] tabular-nums">
@@ -194,7 +194,7 @@ export function ChapterManager() {
                       </span>
                     </div>
                     {chap.subtitle && (
-                      <p className="text-xs text-[#7c6a58] mt-0.5 truncate">{chap.subtitle}</p>
+                      <p className="text-xs text-[#7c6a58] mt-0.5 leading-relaxed">{chap.subtitle}</p>
                     )}
                   </div>
                 )}
