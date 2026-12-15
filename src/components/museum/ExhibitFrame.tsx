@@ -56,6 +56,46 @@ function useMemoryTexture(url: string): THREE.Texture | null {
   return texture;
 }
 
+/** Memperkirakan tinggi blok teks yang terbungkus sebelum Troika selesai mengukur bounds persis. */
+function estimateTextBlockHeight(
+  text: string,
+  maxWidth: number,
+  fontSize: number,
+  lineHeight: number,
+  avgCharWidthFactor = 0.54
+): number {
+  const clean = text.trim();
+  if (!clean) return 0;
+  const maxCharsPerLine = Math.max(8, Math.floor(maxWidth / (fontSize * avgCharWidthFactor)));
+  let totalLines = 0;
+  for (const para of clean.split(/\r?\n/)) {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      totalLines += 1;
+      continue;
+    }
+    let lineLen = 0;
+    let lines = 1;
+    for (const word of words) {
+      if (word.length > maxCharsPerLine) {
+        if (lineLen > 0) lines += 1;
+        lines += Math.ceil(word.length / maxCharsPerLine) - 1;
+        lineLen = word.length % maxCharsPerLine || maxCharsPerLine;
+        continue;
+      }
+      const needed = lineLen === 0 ? word.length : lineLen + 1 + word.length;
+      if (needed <= maxCharsPerLine) {
+        lineLen = needed;
+      } else {
+        lines += 1;
+        lineLen = word.length;
+      }
+    }
+    totalLines += lines;
+  }
+  return totalLines * fontSize * lineHeight;
+}
+
 export function ExhibitFrame({
   placed,
   index,
@@ -95,14 +135,92 @@ export function ExhibitFrame({
   const recessZ = 0.022;
   const lightY = outerH * 0.5 + 0.16;
 
-  const isFinale = placed.side === 'finale';
-  // Plakat di samping kanan foto (menempel rata di dinding)
-  const plaqueLocalX = isFinale ? w * 0.5 + 0.58 : outerW * 0.5 + 0.42;
+  const titleText = placed.memory.title.trim();
+  const locationText = placed.memory.location.trim();
+  const descriptionText = placed.memory.description.trim();
 
-  const snippet =
-    placed.memory.description.length > 96
-      ? placed.memory.description.slice(0, 93).trim() + '...'
-      : placed.memory.description;
+  const descLen = descriptionText.length;
+  const plaqueWidth = descLen > 520 ? 0.64 : 0.56;
+  const innerPlaqueWidth = plaqueWidth - 0.024;
+  const padX = 0.042;
+  const textMaxWidth = plaqueWidth - padX * 2;
+  const leftTextX = -plaqueWidth * 0.5 + padX;
+  const rightTextX = plaqueWidth * 0.5 - padX;
+
+  const isFinale = placed.side === 'finale';
+  // Plakat di samping kanan foto (menempel rata di dinding), tetap menjaga jarak dari bingkai & pilar
+  const plaqueLocalX = isFinale
+    ? w * 0.5 + 0.58 + (plaqueWidth - 0.46) * 0.5
+    : outerW * 0.5 + 0.42 + (plaqueWidth - 0.46) * 0.35;
+
+  const titleFontSize = 0.029;
+  const titleLineHeight = 1.15;
+  const locationFontSize = 0.0155;
+  const locationLineHeight = 1.25;
+  const descFontSize = descLen > 900 ? 0.0128 : descLen > 480 ? 0.0142 : 0.0156;
+  const descLineHeight = 1.38;
+
+  const measureSig = `${titleText}\n${locationText}\n${descriptionText}\n${textMaxWidth}\n${descFontSize}`;
+  const [measured, setMeasured] = useState<{
+    sig: string;
+    title: number | null;
+    loc: number | null;
+    desc: number | null;
+  }>({ sig: '', title: null, loc: null, desc: null });
+
+  const handleMeasure =
+    (field: 'title' | 'loc' | 'desc') =>
+    (troikaMesh: { textRenderInfo?: { blockBounds?: number[] } }) => {
+      const bounds = troikaMesh?.textRenderInfo?.blockBounds;
+      if (!bounds || bounds.length < 4) return;
+      const h = Math.max(0, bounds[3] - bounds[1]);
+      setMeasured((prev) => {
+        if (
+          prev.sig === measureSig &&
+          prev[field] !== null &&
+          Math.abs((prev[field] ?? 0) - h) < 0.001
+        ) {
+          return prev;
+        }
+        const base =
+          prev.sig === measureSig ? prev : { sig: measureSig, title: null, loc: null, desc: null };
+        return { ...base, [field]: h };
+      });
+    };
+
+  const titleH =
+    measured.sig === measureSig && measured.title !== null
+      ? measured.title
+      : estimateTextBlockHeight(titleText, textMaxWidth, titleFontSize, titleLineHeight, 0.56);
+  const locH = locationText
+    ? measured.sig === measureSig && measured.loc !== null
+      ? measured.loc
+      : estimateTextBlockHeight(locationText, textMaxWidth, locationFontSize, locationLineHeight, 0.52)
+    : 0;
+  const descH = descriptionText
+    ? measured.sig === measureSig && measured.desc !== null
+      ? measured.desc
+      : estimateTextBlockHeight(descriptionText, textMaxWidth, descFontSize, descLineHeight, 0.52)
+    : 0;
+
+  // Koordinat lokal relatif terhadap tepi atas plakat (y = 0 -> memanjang ke bawah -y)
+  const indexY = -0.04;
+  const titleY = -0.07;
+  const locY = titleY - Math.max(0.032, titleH) - 0.014;
+  const descY = locationText
+    ? locY - Math.max(0.018, locH) - 0.016
+    : titleY - Math.max(0.032, titleH) - 0.018;
+  const contentBottomY = descriptionText
+    ? descY - Math.max(0.02, descH)
+    : locationText
+      ? locY - Math.max(0.018, locH)
+      : titleY - Math.max(0.032, titleH);
+
+  // Tinggi minimal 0.32m; otomatis memanjang mengikuti isi cerita agar tidak terpotong
+  const plaqueHeight = Math.max(0.32, -contentBottomY + 0.078);
+  const innerPlaqueHeight = plaqueHeight - 0.024;
+  const plaqueTopY = Math.min(0.42, 0.04 + Math.max(0, plaqueHeight - 0.56) * 0.5);
+  const ctaY = -plaqueHeight + 0.034;
 
   const handleSelect = (e: any) => {
     e.stopPropagation();
@@ -272,7 +390,7 @@ export function ExhibitFrame({
       {/* PLAKAT DESKRIPSI MUSEUM MENEMPEL RATA DI DINDING (z = 0)          */}
       {/* ================================================================= */}
       <group
-        position={[plaqueLocalX, -0.14, 0]}
+        position={[plaqueLocalX, plaqueTopY, 0]}
         onClick={handleSelect}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -285,14 +403,14 @@ export function ExhibitFrame({
         }}
       >
         {/* Bayangan kontak lembut di dinding */}
-        <mesh position={[0, -0.004, 0.002]}>
-          <planeGeometry args={[0.5, 0.36]} />
+        <mesh position={[0, -plaqueHeight * 0.5 - 0.004, 0.002]}>
+          <planeGeometry args={[plaqueWidth + 0.04, plaqueHeight + 0.04]} />
           <meshBasicMaterial map={shadowTex} transparent opacity={0.48} depthWrite={false} />
         </mesh>
 
         {/* Plat kuningan border luar menempel ke dinding (z = 0..0.012) */}
-        <mesh position={[0, 0, 0.006]} castShadow receiveShadow>
-          <boxGeometry args={[0.46, 0.32, 0.012]} />
+        <mesh position={[0, -plaqueHeight * 0.5, 0.006]} castShadow receiveShadow>
+          <boxGeometry args={[plaqueWidth, plaqueHeight, 0.012]} />
           <meshStandardMaterial
             color={hovered ? '#d4ad6e' : '#b89254'}
             roughness={0.34}
@@ -301,16 +419,18 @@ export function ExhibitFrame({
         </mesh>
 
         {/* Badan plakat matte gelap */}
-        <mesh position={[0, 0, 0.01]} receiveShadow>
-          <boxGeometry args={[0.436, 0.296, 0.01]} />
+        <mesh position={[0, -plaqueHeight * 0.5, 0.01]} receiveShadow>
+          <boxGeometry args={[innerPlaqueWidth, innerPlaqueHeight, 0.01]} />
           <meshStandardMaterial color="#1d1916" roughness={0.58} metalness={0.14} />
         </mesh>
 
         {/* Nomor Koleksi & Tanggal */}
         <Text
-          position={[-0.192, 0.116, 0.0165]}
+          position={[leftTextX, indexY, 0.0165]}
           font="/fonts/sans-body.ttf"
-          fontSize={0.017}
+          fontSize={0.0165}
+          maxWidth={textMaxWidth}
+          overflowWrap="break-word"
           color="#d5ad6d"
           anchorX="left"
           anchorY="top"
@@ -320,54 +440,61 @@ export function ExhibitFrame({
 
         {/* Judul Foto */}
         <Text
-          position={[-0.192, 0.084, 0.0165]}
+          position={[leftTextX, titleY, 0.0165]}
           font="/fonts/serif-display.ttf"
-          fontSize={0.031}
-          maxWidth={0.38}
-          lineHeight={1.15}
+          fontSize={titleFontSize}
+          maxWidth={textMaxWidth}
+          lineHeight={titleLineHeight}
+          overflowWrap="break-word"
           color="#f7f1e7"
           anchorX="left"
           anchorY="top"
+          onSync={handleMeasure('title')}
         >
-          {placed.memory.title}
+          {titleText}
         </Text>
 
         {/* Lokasi */}
-        {placed.memory.location ? (
+        {locationText ? (
           <Text
-            position={[-0.192, 0.012, 0.0165]}
+            position={[leftTextX, locY, 0.0165]}
             font="/fonts/sans-body.ttf"
-            fontSize={0.016}
-            maxWidth={0.38}
+            fontSize={locationFontSize}
+            maxWidth={textMaxWidth}
+            lineHeight={locationLineHeight}
+            overflowWrap="break-word"
             color="#b4a796"
             anchorX="left"
             anchorY="top"
+            onSync={handleMeasure('loc')}
           >
-            {placed.memory.location}
+            {locationText}
           </Text>
         ) : null}
 
-        {/* Cuplikan Deskripsi Cerita */}
-        {snippet ? (
+        {/* Deskripsi Cerita Lengkap (tidak dipotong) */}
+        {descriptionText ? (
           <Text
-            position={[-0.192, -0.02, 0.0165]}
+            position={[leftTextX, descY, 0.0165]}
             font="/fonts/sans-body.ttf"
-            fontSize={0.016}
-            maxWidth={0.38}
-            lineHeight={1.34}
+            fontSize={descFontSize}
+            maxWidth={textMaxWidth}
+            lineHeight={descLineHeight}
+            overflowWrap="break-word"
             color="#e2d9cb"
             anchorX="left"
             anchorY="top"
+            onSync={handleMeasure('desc')}
           >
-            {snippet}
+            {descriptionText}
           </Text>
         ) : null}
 
         {/* Prompt kecil di kanan bawah plakat */}
         <Text
-          position={[0.192, -0.122, 0.0165]}
+          position={[rightTextX, ctaY, 0.0165]}
           font="/fonts/sans-body.ttf"
-          fontSize={0.0145}
+          fontSize={0.014}
           color={hovered ? '#ffdca2' : '#b29b7c'}
           anchorX="right"
           anchorY="bottom"

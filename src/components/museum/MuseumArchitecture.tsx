@@ -88,10 +88,9 @@ export function MuseumArchitecture({
     return arr;
   }, [layout.foyerZStart, layout.corridorEndZ]);
 
-  const introSnippet =
-    settings.foyer_intro.length > 220
-      ? settings.foyer_intro.slice(0, 217).trim() + '...'
-      : settings.foyer_intro;
+  const foyerIntro = settings.foyer_intro.trim();
+  const introFontSize =
+    foyerIntro.length > 340 ? 0.0145 : foyerIntro.length > 220 ? 0.0165 : 0.019;
 
   return (
     <group>
@@ -333,15 +332,15 @@ export function MuseumArchitecture({
           <Text
             position={[0, 0.03, 0.027]}
             font="/fonts/sans-body.ttf"
-            fontSize={0.019}
+            fontSize={introFontSize}
             maxWidth={0.74}
-            lineHeight={1.45}
+            lineHeight={1.4}
             textAlign="center"
             color="#efe7da"
             anchorX="center"
             anchorY="top"
           >
-            {introSnippet}
+            {foyerIntro}
           </Text>
         </group>
 

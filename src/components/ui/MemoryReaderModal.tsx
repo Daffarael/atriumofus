@@ -75,7 +75,7 @@ export function MemoryReaderModal() {
           </div>
         )}
 
-        <p className="mt-3 max-h-36 overflow-y-auto pr-1 text-sm leading-relaxed text-[#4a392b] text-pretty whitespace-pre-line">
+        <p className="mt-3 max-h-56 overflow-y-auto pr-1 text-sm leading-relaxed text-[#4a392b] text-pretty whitespace-pre-line">
           {placed.memory.description || 'Momen indah tersimpan di galeri kita.'}
         </p>
 
